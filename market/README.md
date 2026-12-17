@@ -1,0 +1,20 @@
+# market — 发布与收录
+
+| 文件 | 用途 |
+|---|---|
+| `awesome-dsh-plugin.yml` | **原样**复制为 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 仓库的 `data/plugins/DamonYanglong__dsh-dream-skin.yml` 并开 PR（PR 只加这一个文件；README 由脚本生成勿手编；文件内不能有注释）。该目录既是 dsh-market 的唯一来源，也是 DSH 官方 Discover 的 format-1 索引源。 |
+| `entry.json` | 自建 format-1 索引条目草案（备用；上架 awesome-dsh-plugin 后无需自建） |
+
+## 发布步骤（npm → 收录）
+
+1. **npm**：`npm login` → `npm publish --access public`（包名 `dsh-dream-skin-gallery`；`npm pack --dry-run` 先核对清单）。
+   注意：`dsh plugin add` 不装 24 小时内发布的版本——自测请写版本号 `dsh plugin add dsh-dream-skin-gallery@0.4.0`。
+2. **GitHub**：仓库加 topic `dsh-plugin`（收录要求）；打 tag `v0.4.0`。
+3. **收录 PR**：fork awesome-dsh-plugin → 新建 `data/plugins/DamonYanglong__dsh-dream-skin.yml`（内容 = 本目录 yml）→ PR。CI 自动校验文件名/url/category/描述/仓库年龄；维护者读仓库后合并，通常一天内 dsh-market 与 Discover 即可见。
+
+## 收录门槛对照（2026-12-17 核对）
+
+- `package.json` 声明 `dsh.bundle` ✓（`dsh.client` 同在）；`cordis.patch.yml` 在仓库根 ✓
+- 真实可用代码 ✓；仓库满 1 天 ✓（2026-11-16 创建）
+- 仓库 topic `dsh-plugin` ⏳（需 `gh auth login` 后 `gh repo edit DamonYanglong/dsh-dream-skin --add-topic dsh-plugin`，或网页手动添加）
+- 描述属实：gallery 一键导入 + sha256 校验、ZIP 导入、毛玻璃侧栏、明暗双壳 ✓（均见 docs/PLAN-0.4.md 实测记录）
