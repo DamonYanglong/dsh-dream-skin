@@ -8,12 +8,12 @@
 | # | 项 | 状态 |
 |---|---|---|
 | P0 | tarball/link 安装后设置命名空间缺失 → 修复清单（schemastery 改 peerDependencies、加 engines.dsh、删 M1 遗留 lock） | ✅ 2026-12-17 真机验证 `Config.listConfigs` status=schema、`sidebar.panellist` occupant active |
-| P1 | **DreamSkin.cc gallery 导入**：Node 代理 `/gallery` 列表 + `/gallery-import` 下载校验落盘；面板缩略图网格、搜索/排序/加载更多、一键导入并选中 | 🔨 |
-| P1 | ZIP 导入链路实测（dreamskin 直链 ZIP 经 `/import` 落盘 → 资产路由 200 → 画布提交） | 🔨 |
-| P2 | 效果对齐 zcode：侧栏毛玻璃 `blur(24px) saturate(1.15)`、首页 hero-scrim / 对话页 fade+shade 双态判据校准 | 🔨 |
-| P2 | 明暗双壳截图验证（gothic dark/light + 导入亮图主题 light） | 🔨 |
-| P3 | 文档：README 状态、CHANGELOG 0.4.0、M3-DESIGN §12 已知问题关闭、plugin-detail 加 gallery 说明 | ⏳ |
-| P3 | `npm run verify` 全绿；tarball `npm pack` 清单核对；git 提交 | ⏳ |
+| P1 | **DreamSkin.cc gallery 导入**：Node 代理 `/gallery` 列表 + `/gallery-thumb` + `/gallery-import` 下载校验落盘；面板缩略图网格、搜索/排序/加载更多、一键导入并选中；缩略图后台预热 | ✅ 真机 D5–D8 |
+| P1 | ZIP 导入链路实测（dreamskin 直链 ZIP 经面板文件框上传 → 浏览器端解包 → `/import` 落盘 → 选中 → 画布提交） | ✅ 5.3MB deflate PNG 包通过 |
+| P2 | 效果对齐 zcode：侧栏毛玻璃 `blur(24px) saturate(1.15)` ✅；**修复**同会话切主题 token 覆盖层不更新 ✅；首页保留统一 task-scrim（DSH 首页为居中布局，zcode 左重 hero-scrim 会削弱标题区可读性——判据 `[data-slot="conversation.session"] > *` 已查明备用） | ✅ |
+| P2 | 明暗双壳截图验证（gothic dark/light + 导入亮图主题 light） | ✅ 真实切换 ui-theme 偏好后截图并恢复 |
+| P3 | 文档：README 状态、CHANGELOG 0.4.0、M3-DESIGN §12 已知问题关闭、plugin-detail 加 gallery 说明、scripts/README 工具说明 | ✅ |
+| P3 | `npm run verify` 全绿；tarball `npm pack` 清单核对；git 提交 | ✅ |
 
 ## 2. 关键事实（本轮实测，供后续轮次直接复用）
 
@@ -32,15 +32,15 @@
 | D1 | 干净 profile 安装后 `Config.listConfigs(entry=include:dsh-dream-skin)` status=schema | cordis_inspect | ✅ |
 | D2 | `sidebar.panellist` 出现 `dsh-dream-skin` occupant active | cordis_inspect | ✅ |
 | D3 | `setTheme(gothic)` 后探针 `data-dsb-theme=gothic-void-crusade`、`bodyHasArt=true`、`htmlBgColor` 非透明 | shot.mjs 探针 + 截图 | ✅ |
-| D4 | `setTheme(off)` 后探针 `on=false`、`bodyBgLayers=0`、html/body 无残留变量 | shot.mjs 探针 | ⏳ |
-| D5 | `/api/dsh-dream-skin/gallery?offset=0` 返回 ≥12 条（含 name/id/author/license/thumb） | dsh-api.mjs | ⏳ |
-| D6 | `/api/dsh-dream-skin/gallery-import {id}` 返回 manifest，`~/.dsh/dream-skins/<slug>/skin.json` + 背景图落盘，sha256 校验通过 | dsh-api.mjs + ls | ⏳ |
-| D7 | 导入后 `/list` 含该主题、`/asset` 200；`setTheme(<id>)` 画布提交；截图可见 | dsh-api.mjs + shot.mjs | ⏳ |
-| D8 | 面板页可见 gallery 网格（缩略图加载）、点卡片即导入并选中 | shot.mjs 打开「皮肤」面板截图 | ⏳ |
-| D9 | 浅壳下 gothic 截图正常（scrim 浅调、侧栏纱浅） | shot.mjs（ui-theme preference=light） | ⏳ |
-| D10 | 侧栏 computed `backdrop-filter` 含 blur | shot.mjs --eval | ⏳ |
-| D11 | `npm run verify` exit 0；`npm pack` 清单含 lib/themes/locale | bash | ⏳ |
-| D12 | 文档更新（README/CHANGELOG/M3-DESIGN §12/plugin-detail）并 git 提交 | git log | ⏳ |
+| D4 | `setTheme(off)` 后探针 `on=false`、`bodyBgLayers=0`、html/body 无残留变量 | shot.mjs 探针 | ✅ 0 变量残留、bg-layer-1 回官方 #232324、侧栏滤镜 none |
+| D5 | `/api/dsh-dream-skin/gallery?offset=0` 返回 ≥12 条（含 name/id/author/license/thumb） | dsh-api.mjs | ✅ 24 条 |
+| D6 | `/api/dsh-dream-skin/gallery-import {id}` 返回 manifest，`~/.dsh/dream-skins/<slug>/skin.json` + 背景图落盘，sha256 校验通过 | dsh-api.mjs + ls | ✅ cecilylove002 / guiming-ink-morning-mist（rgba 颜色归一、点号 id slug 化）；坏 id → 502 |
+| D7 | 导入后 `/list` 含该主题、`/asset` 200；`setTheme(<id>)` 画布提交；截图可见 | dsh-api.mjs + shot.mjs | ✅ 06-imported-cecilylove-dark.png |
+| D8 | 面板页可见 gallery 网格（缩略图加载）、点卡片即导入并选中 | shot.mjs 打开「皮肤」面板截图 | ✅ 08/09：24 卡片、点「雷姆·为你留的灯」→ 导入表新增并高亮、data-dsb-theme=rem-day-home |
+| D9 | 浅壳下 gothic 截图正常（scrim 浅调、侧栏纱浅） | shot.mjs（ui-theme preference=light） | ✅ 13-gothic-light-real.png / 14-morningmist-light-real.png（偏好已恢复 dark） |
+| D10 | 侧栏 computed `backdrop-filter` 含 blur | shot.mjs --eval | ✅ blur(24px) saturate(1.15)；off 后 none |
+| D11 | `npm run verify` exit 0；`npm pack` 清单含 lib/themes/locale | bash | ✅ |
+| D12 | 文档更新（README/CHANGELOG/M3-DESIGN §12/plugin-detail）并 git 提交 | git log | ✅ |
 
 ## 4. zcode 基线摘要（详细算法见 git 历史 commit 0863fd5 的 20-color.js 与 import-theme.mjs 移植注释）
 
@@ -52,3 +52,4 @@
 | 时间 | 本轮完成 | 下一步 |
 |---|---|---|
 | 2026-12-17 22:50 | P0 修复并真机验证（D1–D3 ✅）；E2E 工具 dsh-api.mjs / shot.mjs 落地；dreamskin.cc 与 zcode 研究完成；监督任务已挂 | P1 gallery 导入（Node 代理 + 面板 UI）→ D5–D8 |
+| 2026-12-17 23:15 | **全部 DoD D1–D12 ✅**。gallery 三路由 + 面板市场 + 缩略图预热；ZIP 导入 E2E（5.3MB deflate）；修复同会话切主题覆盖层不更新；侧栏毛玻璃；真实浅壳验证并恢复偏好；主题恢复 off（测试前状态）；文档全部更新 | 监督者：复核 `npm run verify` 与 `git status` 干净即可 complete；可选后续：消息卡片化（zcode CHROME_CSS）、首页/对话页 scrim 双态 |

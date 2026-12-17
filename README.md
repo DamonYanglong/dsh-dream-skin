@@ -1,49 +1,83 @@
 # DSH Dream Skin
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（DSH）Web GUI 换肤的
-官方插件：全页背景图 + 方向渐变 scrim + `--dsw-alias-*` 语义色重绑。视觉范式继承
-[zcode-dream-skin](https://github.com/longfei5/zcode-dream-skin) 与其上游
+插件：全页背景图 + 方向渐变 scrim + 侧栏毛玻璃 + `--dsw-alias-*` 语义色重绑 + **DreamSkin.cc
+皮肤市场一键导入**。视觉范式继承
+[zcode-dream-skin](https://github.com/DamonYanglong/zcode-dream-skin) 与其上游
 [Codex Dream Skin](https://github.com/Fei-Away/Codex-Dream-Skin)（MIT），
 工程范式从「CDP 注入」迁移到「DSH 插件体系」——无调试端口、无 app 改写，
 安装即组合，卸载即还原。
 
-**状态：M3 已完成 v0.3.0**（守卫测试族 + 模块化源码 + 色板管线 + 分发就绪，见 [docs/M3-DESIGN.md](docs/M3-DESIGN.md)）。
+**状态：v0.4.0 可用版本**（P0 已修复并真机验证；gallery 导入 / ZIP 导入 / 明暗双壳 / off 还原
+全部 E2E 通过，验收记录见 [docs/PLAN-0.4.md](docs/PLAN-0.4.md)）。
+
+## 功能
+
+| 能力 | 说明 |
+|---|---|
+| 内置主题 | `gothic-void-crusade`（素材 MIT，见 NOTICE.md） |
+| **皮肤市场** | 面板内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索、加载更多），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中 |
+| ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录）与 zcode-dream-skin 主题包 |
+| 画布 | `cover` + 兴趣中心检测（上游 `analyzeArt` 移植）锚定构图；新图预解码后原子提交（无闪） |
+| scrim | 首页/对话页方向渐变（task-fade 纵向 + task-shade 横向），强度随「背景透出度」滑杆缩放（底线 0.35） |
+| 侧栏 | 主题暗调纱（暗壳近实底 / 浅壳中等）+ `blur(24px) saturate(1.15)` 毛玻璃，可读性不随透出度牺牲 |
+| 语义色 | 文字/边框/强调/链接/滚动条按主题调色板重绑（`derivePalettes` 移植，源文字色亮度门槛兜底） |
+| 明暗双壳 | 跟随 DSH 外观偏好，scrim/材质/侧栏各出双套；切换主题即重绑覆盖层 |
+| 设置页保留官方 | 材质半透明只作用于 `#root`，设置面板/菜单 portal 在外保持官方不透明 |
+| 完整还原 | 选「官方默认」或禁用插件 = 移除覆盖层、清空画布变量、撤滤镜，零残留 |
 
 ## 工作原理（一句话版）
 
-浏览器插件包经 DSH client-modules 加载：资产管线发背景图（内容哈希 + 同源 URL），
-`ctx.theme.overrideTokens` 覆盖层按明/暗双值重绑语义 token，插件样式表挂 scrim 骨架，
-volatile Config `theme` 字段控制开关。详见 [docs/capabilities.md](docs/capabilities.md)。
+浏览器插件包经 DSH client-modules 加载：Host 半侧发内置图（immutable 路由）并代理
+dreamskin.cc（列表/缩略图/下载，浏览器 CORS 不放行本机），`ctx.theme.overrideTokens`
+覆盖层按明/暗双值重绑语义 token，插件样式表挂 scrim 骨架与侧栏滤镜，
+volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
+详见 [docs/DESIGN.md](docs/DESIGN.md) 与 [docs/capabilities.md](docs/capabilities.md)。
 
-## 构建 / 冒烟 / 挂载
+## 安装
+
+- **本地目录**（开发）：DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`（link 形态）。
+- **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
+- 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
+  `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。
+
+## 构建 / 验证 / 真机探针
 
 ```bash
-npm install && npm run build     # lib/{index.js,client.js,assets/}
-npm run verify                   # 构建 + 6 守卫 + 冒烟（一条命令全检）
-npm run routes                   # 重新生成 docs/ROUTE-INDEX.md
+npm run build     # lib/{index.js,client.js,assets/}
+npm run verify    # 构建 + 7 守卫 + 冒烟（一条命令全检）
+npm run routes    # 重新生成 docs/ROUTE-INDEX.md（新增路由后必跑）
+
+# 真机（宿主已安装本插件；端口见 GUI URL）
+node scripts/dsh-api.mjs <port> /api/dsh-dream-skin/list          # 已认证 API 探针
+node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E 截图 + 画布探针
 ```
 
-本地挂载（开发流程）见 [scripts/README.md](scripts/README.md)。要点：dsh-hmr
-watch profile patch 与 manifest（2s 防抖），重组合会热替换链接包的构建产物——
-改完代码 `npm run build` 后轻碰 patch 一行注释即可，无需重启。
+`shot.mjs` 用本机 Edge/Chrome headless（CDP），经 `window.__dsb__.setTheme()` 走真实写路径；
+支持 `--eval`/`--post-eval`（任意 JS）、`--upload "<input 选择器>=<文件>"`（ZIP 导入 E2E）、
+`--theme off`（还原验证）。详见 [scripts/README.md](scripts/README.md)。
 
 ## 文档
 
 | 文件 | 内容 |
 |---|---|
+| [docs/PLAN-0.4.md](docs/PLAN-0.4.md) | 0.4 冲刺计划：DoD 验收表（含实测证据）、关键事实、进度日志 |
 | [docs/DESIGN.md](docs/DESIGN.md) | 设计文档：架构、主题管线、token 映射、里程碑、风险 |
-| [docs/capabilities.md](docs/capabilities.md) | DSH 插件能力调研（证据链 + 出处，M1 已实测校准） |
+| [docs/M3-DESIGN.md](docs/M3-DESIGN.md) | 工程化加固（守卫/模块化/分发）与 P0 已知问题的根因记录 |
+| [docs/capabilities.md](docs/capabilities.md) | DSH 插件能力调研（证据链 + 出处） |
 | [docs/token-map.md](docs/token-map.md) | 114 个 `--dsw-alias-*` token 清单与映射处置 |
-| [docs/selectors.md](docs/selectors.md) | 结构选择器登记表（M2） |
+| [docs/ROUTE-INDEX.md](docs/ROUTE-INDEX.md) | 宿主 HTTP 路由表（生成物，禁止手编） |
 
 ## 里程碑
 
 - **M0** ✅ 仓库 + 设计
-- **M1** 🔨 最小验证：单主题真机跑通「挂载 → 生效 → off 完整还原」（gothic-void-crusade）
-- **M2** 构建管线 + 4 主题移植 + 设置行切换
-- **M3** 可读性兜底（sanitize + panel guard）+ 侧栏精修
-- **M4** npm 分发 + 安装文档
+- **M1** ✅ 最小验证：单主题真机跑通「挂载 → 生效 → off 完整还原」
+- **M2** ✅ 构建管线 + 主题移植 + 设置行切换 + 面板
+- **M3** ✅ 守卫测试族 + 模块化源码 + 分发就绪
+- **0.4** ✅ P0 修复 + DreamSkin.cc 市场 + 侧栏毛玻璃 + E2E 工具链
+- **M4** npm 发布 + market 索引条目（待作者账号）
 
 ## License
 
-MIT。背景图素材归属见 [NOTICE.md](NOTICE.md)。
+MIT。背景图素材归属见 [NOTICE.md](NOTICE.md)。DreamSkin.cc 市场皮肤的版权归各自作者，
+每张皮肤的 `license` 随导入写入 `skin.json`（面板卡片显示作者与许可）。

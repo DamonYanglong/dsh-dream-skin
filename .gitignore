@@ -7,3 +7,4 @@ dist/
 # 导入的用户主题背景不入库；可再分发素材白名单逐主题放开（NOTICE.md 核对后）
 themes/*/background.*
 !themes/gothic-void-crusade/background.jpg
+*.tgz

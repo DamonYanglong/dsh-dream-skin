@@ -38,9 +38,50 @@ stub DOM/cordis ctx 加载 `lib/client.js`，验证状态机：
 挂载生效 → off 完整还原 → 未知 id 安全退化 → dispose 全清理。
 `node scripts/smoke-test.mjs`
 
+## dsh-api.mjs（已认证 API 探针）
+
+宿主 webServer 要求 HMAC 签名 cookie（dsh-host-authentication-token），裸 curl 得 401。
+`node scripts/dsh-api.mjs <port> <path> [method] [jsonBody]` 自动从
+`~/.dsh/.credentials.yaml` 的 `client-connection/browser-session` 记录取 secret 签 cookie，
+逐条轮试。模块导出 `dshFetch(port, path, init)` / `signCookie(port, secret)` 供 shot.mjs 复用。
+
+```
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/list
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/gallery?offset=0
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/gallery-import POST '{"id":"ver_…"}'
+```
+
+## shot.mjs（真机 E2E 截图/探针）
+
+`node scripts/shot.mjs <hostPort> <out.png> [选项]` —— 本机 Edge/Chrome headless + CDP：
+
+1. about:blank 建会话 → `Network.setCookie` 种认证 cookie → 导航 GUI → **重新 attach** 会话
+   （about:blank → http 触发渲染进程交换，旧 flatten 会话的 DOM agent 不重绑，
+   否则 `DOM.setFileInputFiles` 等永远找不到元素）；
+2. 等 `window.__dsb__` 注册 → 关掉首启「预览版说明」弹窗；
+3. 交互阶段按序：`--eval "<js>"` → `--click "<sel>"` → `--click-text "<文案>"` →
+   `--upload "<input 选择器>=<文件路径>"` → `--post-wait <ms>`；
+4. `--theme <id>` 经 `window.__dsb__.setTheme()` 走**真实写路径**（configForms → Host →
+   profile patch），等到 `data-dsb-theme` 等于目标再截图；
+5. `--post-eval` + 画布探针（主题/背景层/兜底色/变量/错误属性）输出 JSON。
+
+模块导出 `withPage(port, fn)`；`fn` 收到 `{ evaluate, navigate, screenshot, upload, browser, session }`。
+
+```
+node scripts/shot.mjs 49237 /tmp/a.png --theme gothic-void-crusade
+node scripts/shot.mjs 49237 /tmp/b.png --theme off --post-eval "JSON.stringify({vars: document.documentElement.style.length})"
+node scripts/shot.mjs 49237 /tmp/c.png --eval "<打开面板的 js>" --upload ".dsb_importButton input[type=file]=/tmp/skin.zip" --post-wait 12000
+```
+
 ## 本地挂载（M1/M2 开发流程）
 
-1. `npm install && npm run build`
+**推荐**：`npm run build` 后在 DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`
+（link 形态，自动写入 profile 的 package.json 与 bundles 列表）。改代码后 `npm run build`，
+再 `set_plugin enabled:true` 触发重组合；client.js 变更经 Client HMR 到达页面。
+
+旧手工流程（备查）：
+
+1. `npm run build`（本包零运行时依赖；`@deepseek-ai/schemastery` 由宿主解析，不要 `npm install` 它）
 2. `ln -sfn $PWD ~/.dsh/profiles/<profile>/node_modules/dsh-dream-skin`
 3. profile `package.json`：dependencies 加 `"dsh-dream-skin": "link:~/<repo 路径>"`
    **且** `dsh.profile.bundles` 加 `"dsh-dream-skin"`（两处都要——运行时解析表

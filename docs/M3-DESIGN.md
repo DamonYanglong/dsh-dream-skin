@@ -213,7 +213,17 @@ themes/<id>/theme.css (--color-* 块)
 
 N1→verify-orchestrator；N2→verify-routes；B1→verify-skeleton；B2→verify-inline；B3→verify-structure；B4→verify-package；B5→verify-visual；E1/E2→build-themes 自测；E3→verify-routes。
 
-## 12. 已知问题：tarball 安装后设置命名空间缺失（P0）
+## 12. 已知问题：tarball 安装后设置命名空间缺失（P0）— ✅ 已于 0.4.0 关闭
+
+> **结论（2026-12-17）**：是清单问题，不是 Loader/HMR 脏状态。`package.json` 把
+> `@deepseek-ai/schemastery@3.19.0` 放进 `dependencies`，pnpm 在 profile 内安装了第二份
+> （宿主 3.20.0）形成双实例；同时 M1 遗留 `package-lock.json` 指向作者前公司内网 nexus，
+> 使 `npm install` 在外网环境直接失败。修正：`@deepseek-ai/schemastery`（`>=3.20.0 <4`）与
+> `react` 改为 **peerDependencies**（对齐 dsh-better-sidebar / dsh-plugin-wallpaper-engine，
+> 由 dsh-app-boot profile-resolution 从宿主 installation 解析），新增 `engines.dsh`，删 lockfile。
+> 真机证据：`Config.listConfigs(entry=include:dsh-dream-skin)` → `status: "schema"`；
+> `sidebar.panellist` occupant active；`setTheme()` 经 configForms → Host → profile patch 全链路通。
+> 下面保留原始定位记录供回溯。
 
 **现象**：`install_bundle <tarball>` 后路由激活（asset/list 200），但 `settings/describe`
 不含 `dsh-dream-skin` 命名空间 → configForms 镜像空 → 主题不生效。
