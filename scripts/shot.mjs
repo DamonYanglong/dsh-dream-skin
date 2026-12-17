@@ -90,41 +90,55 @@ export async function withPage(hostPort, fn, { width = 1440, height = 900 } = {}
 		}
 		if (!version) throw new Error("Edge CDP did not come up");
 		const browser = await connect(version.webSocketDebuggerUrl);
+		// 先以 about:blank 建会话种认证 cookie，再导航；导航完成后重新 attach 一次——
+		// about:blank → http 触发渲染进程交换，旧 flatten 会话的 DOM agent 不重绑
+		// （DOM.querySelector 永远看到 about:blank，文件上传等 DOM 域操作会失效）。
 		const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
-		const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });
-		const s = sessionId;
-		await browser.send("Page.enable", {}, s);
-		await browser.send("Runtime.enable", {}, s);
-		await browser.send("Network.enable", {}, s);
-		await browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, s);
-		// 认证 cookie（与浏览器会话同源；signCookie 取 credentials 第一条 secret）
+		let sessionId = (await browser.send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
+		const enableAll = (sid) => Promise.all([
+			browser.send("Page.enable", {}, sid), browser.send("Runtime.enable", {}, sid),
+			browser.send("Network.enable", {}, sid), browser.send("DOM.enable", {}, sid),
+			browser.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, sid),
+		]);
+		await enableAll(sessionId);
 		const { readSessionSecrets } = await import("./dsh-api.mjs");
 		const secrets = readSessionSecrets();
 		if (secrets.length === 0) throw new Error("no browser-session secret");
-		const [cookieName, cookieValue] = (() => {
-			const full = signCookie(hostPort, secrets[0]);
-			const i = full.indexOf("=");
-			return [full.slice(0, i), full.slice(i + 1)];
-		})();
-		await browser.send("Network.setCookie", { name: cookieName, value: cookieValue, domain: "127.0.0.1", path: "/", httpOnly: true }, s);
+		const full = signCookie(hostPort, secrets[0]);
+		const eq = full.indexOf("=");
+		const set = await browser.send("Network.setCookie", { name: full.slice(0, eq), value: full.slice(eq + 1), domain: "127.0.0.1", path: "/", httpOnly: true }, sessionId);
+		if (!set.success) throw new Error(`cookie set failed: ${JSON.stringify(set)}`);
 
 		const evaluate = async (expression, { awaitPromise = true } = {}) => {
-			const r = await browser.send("Runtime.evaluate", { expression, awaitPromise, returnByValue: true }, s);
+			const r = await browser.send("Runtime.evaluate", { expression, awaitPromise, returnByValue: true }, S.id);
 			if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
 			return r.result.value;
 		};
+		/** 当前会话 id（导航后重 attach 会变）；所有页面级调用经 S.id 取。 */
+		const S = { id: sessionId };
 		const navigate = async (path = "/") => {
-			const loaded = browser.waitEvent("Page.loadEventFired", s, 60000);
-			await browser.send("Page.navigate", { url: `http://127.0.0.1:${hostPort}${path}` }, s);
+			const loaded = browser.waitEvent("Page.loadEventFired", S.id, 60000);
+			await browser.send("Page.navigate", { url: `http://127.0.0.1:${hostPort}${path}` }, S.id);
 			await loaded;
+			// 重绑：脱离后重新 attach，DOM/Runtime/Network 域全部落到新文档
+			await browser.send("Target.detachFromTarget", { sessionId: S.id });
+			S.id = (await browser.send("Target.attachToTarget", { targetId, flatten: true })).sessionId;
+			await enableAll(S.id);
+		};
+		/** 往 <input type=file> 塞文件（真实 change 事件；selector 须唯一命中）。 */
+		const upload = async (selector, files) => {
+			const { root } = await browser.send("DOM.getDocument", { depth: 0 }, S.id);
+			const { nodeId } = await browser.send("DOM.querySelector", { nodeId: root.nodeId, selector }, S.id);
+			if (!nodeId) throw new Error(`no element for ${selector}`);
+			await browser.send("DOM.setFileInputFiles", { nodeId, files }, S.id);
 		};
 		const screenshot = async (file) => {
-			const r = await browser.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, s);
+			const r = await browser.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, S.id);
 			mkdirSync(dirname(file), { recursive: true });
 			writeFileSync(file, Buffer.from(r.data, "base64"));
 			return file;
 		};
-		return await fn({ evaluate, navigate, screenshot, browser, sessionId: s });
+		return await fn({ evaluate, navigate, screenshot, upload, browser, session: S, get sessionId() { return S.id; } });
 	} finally {
 		child.kill("SIGKILL");
 		await sleep(300);
@@ -169,7 +183,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 	const theme = opt("--theme", null);
 	const wait = Number(opt("--wait", "1500"));
 	const port = Number(hostPort);
-	await withPage(port, async ({ evaluate, navigate, screenshot }) => {
+	await withPage(port, async ({ evaluate, navigate, screenshot, upload }) => {
 		await navigate(opt("--path", "/"));
 		// 等待 client bundle 注册（最多 20s）
 		for (let i = 0; i < 80; i++) {
@@ -192,10 +206,16 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 			const ok = await evaluate(`window.__dsb__ && window.__dsb__.setTheme(${JSON.stringify(theme)})`);
 			console.error(`setTheme(${theme}) → ${ok}`);
 		}
+		// 交互阶段：eval → click → click-text → upload（顺序即参数语义；面板需先由 eval/click 打开）
+		if (opt("--eval", null)) console.error("eval →", JSON.stringify(await evaluate(opt("--eval", null))));
 		if (opt("--click", null)) await evaluate(`document.querySelector(${JSON.stringify(opt("--click", null))})?.click(), true`);
 		if (opt("--click-text", null)) await evaluate(`(() => { const el = [...document.querySelectorAll("button, a, [role=button], [role=tab], div")].find((e) => e.children.length <= 3 && (e.textContent || "").trim() === ${JSON.stringify(opt("--click-text", null))}); if (el) { el.click(); return true; } return false; })()`);
+		if (opt("--upload", null)) {
+			const arg = opt("--upload", null);
+			const eq = arg.lastIndexOf("=");
+			await upload(arg.slice(0, eq).trim(), [arg.slice(eq + 1).trim()]);
+		}
 		if (opt("--post-wait", null)) await sleep(Number(opt("--post-wait", "0")));
-		if (opt("--eval", null)) console.error("eval →", JSON.stringify(await evaluate(opt("--eval", null))));
 		// 等待画布提交到目标主题（最多 15s；导入主题含预解码 + 兴趣中心检测）
 		for (let i = 0; i < 60; i++) {
 			const p = await evaluate(PROBE);
@@ -204,6 +224,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 			await sleep(250);
 		}
 		await sleep(Number(opt("--settle", "600")));
+		if (opt("--post-eval", null)) console.error("post-eval →", JSON.stringify(await evaluate(opt("--post-eval", null))));
 		await screenshot(out);
 		console.log(JSON.stringify(await evaluate(PROBE), null, 2));
 		console.error(`screenshot → ${out}`);

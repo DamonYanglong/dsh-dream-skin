@@ -503,7 +503,12 @@ assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "v22: scrim centered, art at d
 // ---------- 场景 8：dispose（HMR/停用）→ 样式表与全局状态全清 ----------
 settingsValue = { theme: "gothic-void-crusade" };
 for (const fn of formListeners) fn();
+await new Promise((resolve) => setImmediate(resolve)); // 预解码提交
 assert.ok(overrideLayer && !overrideLayer.disposed);
+// v0.4 回归：同会话切主题必须替换覆盖层（此前只首次注册 → 文字/强调色停留在首主题）
+assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].dark, "#f3ead7", "switching theme re-registers the override layer with the new theme's tokens (not the first theme's)");
+assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].light, "var(--dsw-static-neutral-bluish-1000)", "light-shell label follows the newly selected theme too");
+assert.ok(!overrideLayer.disposed, "live layer is the new one");
 while (effects.length > 0) disposeEntry(effects[effects.length - 1]);
 assert.equal(styleTags().length, 0, "style tag removed on dispose");
 assert.equal(windowStub.__dsb__, undefined, "debug handle removed on dispose");

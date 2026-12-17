@@ -271,7 +271,11 @@ function createSkinEngine(ctx, io) {
 		root.setAttribute("data-dsb-on", "");
 		root.setAttribute("data-dsb-theme", id);
 		applyAlphas(def, v);
-		if (disposeOverride === null) disposeOverride = ctx.theme.overrideTokens(PACKAGE_ID, def.tokens);
+		// 每次切换都重注册覆盖层：overrideTokens(source) 以 source 为键整体替换，
+		// 旧 disposer 对已替换层是 no-op（运行时按层身份判定）——此前只在首次
+		// 注册（v0.4 真机发现：同会话 gothic → 导入主题后文字/强调色仍是首主题的）
+		removeOverride();
+		disposeOverride = ctx.theme.overrideTokens(PACKAGE_ID, def.tokens);
 		current = id;
 		});
 	};
