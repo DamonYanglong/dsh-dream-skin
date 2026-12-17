@@ -1,12 +1,17 @@
 {
   "name": "dsh-dream-skin",
-  "version": "0.3.0",
-  "description": "Background-image skin plugin for the DeepSeek Harness web GUI: asset-pipeline backgrounds + ctx.theme override-layer token rebinding + scrim stylesheet.",
+  "version": "0.4.0",
+  "description": "Background-image skin plugin for the DeepSeek Harness web GUI: asset-pipeline backgrounds + ctx.theme override-layer token rebinding + scrim stylesheet, with ZIP import and a DreamSkin.cc gallery browser.",
   "license": "MIT",
   "type": "module",
   "private": true,
   "sideEffects": false,
-  "_comment_dsh_client": "M1 实测定稿：bundle 形态对齐 dsh-work-x（第三方 bundle 先例）——dsh.bundle.patch 提供 Loader 条目，dsh.client 声明浏览器半侧。inject 为空数组（bundle 无外部模块请求，服务依赖由 cordis inject 声明）；exports 的 ./assets/* 是资产管线硬性要求，./client 由 scripts/build.mjs 产出 factory 形态 bundle。",
+  "repository": "https://github.com/DamonYanglong/dsh-dream-skin",
+  "_comment_dsh_client": "bundle 形态对齐 dsh-work-x（第三方 bundle 先例）——dsh.bundle.patch 提供 Loader 条目，dsh.client 声明浏览器半侧。inject 为空数组（bundle 无外部模块请求，服务依赖由 cordis inject 声明）；exports 的 ./assets/* 是资产管线硬性要求，./client 由 scripts/build.mjs 产出 factory 形态 bundle。",
+  "_comment_deps": "P0 根因修正：@deepseek-ai/* 与 react 由宿主 installation 解析（dsh-app-boot profile-resolution），必须声明为 peerDependencies——此前放进 dependencies 会让 pnpm 往 profile 内安装第二份 schemastery（3.19.0 ≠ 宿主 3.20.0）形成双实例；对齐 dsh-better-sidebar / dsh-plugin-wallpaper-engine 的清单形态。",
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -41,8 +46,9 @@
     "verify": "node scripts/build.mjs && node scripts/verify-skeleton.mjs && node scripts/verify-inline.mjs && node scripts/verify-bundle.mjs && node scripts/verify-routes.mjs && node scripts/verify-structure.mjs && node scripts/verify-package.mjs && node scripts/smoke-test.mjs",
     "routes": "node scripts/gen-route-index.mjs"
   },
-  "dependencies": {
-    "@deepseek-ai/schemastery": "3.19.0"
-  },
-  "devDependencies": {}
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": ">=3.20.0 <4",
+    "react": "^18.2.0 || ^19.3.1"
+  }
 }
