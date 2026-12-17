@@ -269,3 +269,119 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   flex: 1;
   accent-color: var(--dsw-alias-state-business-primary);
 }
+
+/* ---- 侧栏毛玻璃（v0.4，zcode 同款 blur(24px) saturate(1.15)）----
+ * 着色元素是 [data-slot="sidebar"] 的首个 div（sidebarCol，消费
+ * --dsw-specific-sidebar-fill；CSS Modules 哈希类名不稳定，用结构选择器）。
+ * 只加滤镜不改其底色——底色仍由 token 覆盖层按壳/透出度驱动。 */
+html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
+  -webkit-backdrop-filter: blur(24px) saturate(1.15) !important;
+  backdrop-filter: blur(24px) saturate(1.15) !important;
+}
+
+/* ---- DreamSkin.cc 皮肤市场（面板内嵌）---- */
+.dsb_gallery {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+.dsb_galleryToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.dsb_galleryToggle .dsb_sectionTitle {
+  margin: 0;
+}
+.dsb_galleryChevron {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+.dsb_galleryControls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 12px;
+  flex-wrap: wrap;
+}
+.dsb_gallerySort {
+  min-width: 96px;
+}
+.dsb_gallerySearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 220px;
+}
+.dsb_gallerySearch input[type="search"] {
+  flex: 1;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover-solid);
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: 999px;
+  outline: none;
+}
+.dsb_gallerySearch input[type="search"]:focus {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+.dsb_galleryGrid {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+.dsb_gCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 10px);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.dsb_gCard:hover:not(:disabled) {
+  border-color: var(--dsw-alias-state-business-primary);
+  transform: translateY(-1px);
+}
+.dsb_gCard:disabled {
+  cursor: wait;
+}
+.dsb_gCard.dsb_busy {
+  opacity: 0.7;
+}
+.dsb_gThumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background-color: var(--dsw-alias-bg-layer-2);
+  display: block;
+}
+.dsb_gMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsb_gBusy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  border-radius: var(--dsw-radius-md, 10px);
+}

@@ -135,7 +135,7 @@ const skeletonCss =
 // 拼接作用域流动，顺序即依赖；verify-structure 守卫此纪律）
 const INLINE_MODULES = [
   "00-const.js", "10-locale.js", "20-color.js", "30-net.js",
-  "40-engine.js", "50-components.js", "90-apply.js",
+  "40-engine.js", "50-components.js", "55-gallery.js", "90-apply.js",
 ];
 const template = INLINE_MODULES.map((m) => readFileSync(join(root, "src/client", m), "utf8")).join("\n\n");
 

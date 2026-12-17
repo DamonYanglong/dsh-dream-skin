@@ -3,10 +3,12 @@
  * 职责：createPanelComponents(d)（d = { react, t, form, engine, THEMES }）返回
  *   { ThemeCard, SkinPanelPage, SkinPanelIcon, SkinRow }；全部自绘自管
  *   （slot 契约：宿主不传 props；状态经 d.form/d.engine 读写）。
- * 不引用：网络、全局 DOM 副作用（纯 React 渲染）。
+ *   面板页内嵌 55-gallery 的 GallerySection（市场导入结果经回调回到本页）。
+ * 不引用：全局 DOM 副作用（纯 React 渲染；网络仅经 30-net 的 apiJson）。
  */
 function createPanelComponents(d) {
 	const react = d.react;
+	const { GallerySection } = createGallerySection({ react, t: d.t });
 
 	/* ---------- 面板组件 ---------- */
 
@@ -287,6 +289,14 @@ function createPanelComponents(d) {
 	),
 	importError !== null ? d.react.createElement("div", { className: "dsb_importError" }, `${d.t("panel.import.fail")}: ${importError}`) : null,
 	importedCards.length > 0 ? d.react.createElement("div", { className: "dsb_panelGrid" }, importedCards) : d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.import.hint")),
+	d.react.createElement(GallerySection, {
+		onImported: (manifest) => {
+			d.engine.refreshImported().then(() => {
+				setImportedList([...d.engine.imported.values()]);
+				d.form.set("theme", manifest.id);
+			});
+		},
+	}),
 	tunable
 	? d.react.createElement(
 			"div",

@@ -89,6 +89,14 @@ const reactStub = {
 	useEffect(fn) {
 		if ((renderCounts.get(rendering) ?? 0) === 0) effectCleanups.push(fn() ?? null);
 	},
+	/** useRef：按调用序占一格，跨渲染返回同一对象（55-gallery 的请求序号持有）。 */
+	useRef(init) {
+		const slots = hookSlots.get(rendering) ?? { idx: 0, cells: [] };
+		hookSlots.set(rendering, slots);
+		const i = slots.idx++;
+		if (slots.cells[i] === undefined) slots.cells[i] = { initialized: true, value: { current: init } };
+		return slots.cells[i].value;
+	},
 };
 
 // require 白名单 = 平台静态表内第三方唯一可依赖项（官方 decoration 模板同款）
@@ -504,4 +512,3 @@ assert.equal(htmlEl.style.map.size, 0);
 assert.equal(bodyEl.style.map.get("background-image"), undefined, "body background layers cleared on dispose");
 
 console.log("smoke-test: 8 scenarios passed ✓");
-

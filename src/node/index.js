@@ -1,17 +1,21 @@
 // dsh-dream-skin · node half
 //
-// 职责（v9 起）：
+// 职责：
 // 1. 声明 volatile Config（theme / visibility / bgPosX）——读写走 ui-settings
 //    公共边界（ctx.configForms），持久化由 Host settings 承担。
-// 2. 导入皮肤的宿主侧：~/.dsh/dream-skins/<id>/{skin.json,background.*}
-//    的清单/资产服务 + 导入/删除路由（skill-explorer 同款 webServer.register
-//    exact 路由，loopback-only）。
+// 2. 皮肤库宿主侧：~/.dsh/dream-skins/<id>/{skin.json,background.*}
+//    的清单/资产服务 + 导入/删除路由（webServer.register exact 路由，loopback-only）。
+// 3. DreamSkin.cc 市场代理（v0.4）：浏览器 CORS 只放行 dreamskin.cc，列表/缩略图/
+//    下载必须由 Node 侧转发；下载包校验 sha256（= packageSha256）、解包只取
+//    theme.json + background.*（Codex Safe CSS 的 theme.css 丢弃——DSH 自带 scrim 骨架）。
 import z from "@deepseek-ai/schemastery";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateRawSync } from "node:zlib";
 
 /** 内置主题 id（M1 只移植 gothic-void-crusade）+ 关闭态。 */
 export const THEME_IDS = ["off", "gothic-void-crusade"];
@@ -117,13 +121,224 @@ async function listSkins() {
 	return out;
 }
 
-/** id slug 化（导入名 → 目录名）。 */
-const slugify = (s) =>
-	String(s)
+/** id slug 化（导入名 → 目录名；CJK 等无拉丁字符时回退 fallback）。 */
+const slugify = (s, fallback = "skin") => {
+	const out = String(s)
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-+|-+$/g, "")
-		.slice(0, 64) || "skin";
+		.slice(0, 64);
+	return ID_RE.test(out) ? out : fallback;
+};
+
+/* ---------- 颜色归一（任意 CSS 色 → #rrggbb；失败返回 null） ----------
+ * dreamskin.cc 的 colors.* 允许 #rrggbbaa / rgba() / hsl()；客户端的
+ * hexToRgbArr 只认 6 位 hex，不归一会静默回退到默认底色。 */
+function colorToHex(value) {
+	if (typeof value !== "string") return null;
+	const s = value.trim().toLowerCase();
+	let m = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.exec(s);
+	if (m) {
+		let h = m[1];
+		if (h.length <= 4) h = [...h].map((c) => c + c).join("");
+		return h.slice(0, 6);
+	}
+	m = /^rgba?\(\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*[, ]\s*([\d.]+)/.exec(s);
+	if (m) return [1, 2, 3].map((i) => Math.round(Math.min(255, Math.max(0, Number(m[i])))).toString(16).padStart(2, "0")).join("");
+	m = /^hsla?\(\s*([\d.]+)(?:deg)?\s*[, ]\s*([\d.]+)%\s*[, ]\s*([\d.]+)%/.exec(s);
+	if (m) {
+		const h = Number(m[1]) / 360, sa = Number(m[2]) / 100, l = Number(m[3]) / 100;
+		const f = (n) => {
+			const k = (n + h * 12) % 12;
+			const a = sa * Math.min(l, 1 - l);
+			return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+		};
+		return [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, "0")).join("");
+	}
+	return null;
+}
+const normColors = (colors) => {
+	const out = {};
+	for (const key of ["background", "panel", "panelAlt", "accent", "accentAlt", "secondary", "highlight", "text", "muted", "line"]) {
+		const hex = colorToHex(colors?.[key]);
+		if (hex !== null) out[key] = `#${hex}`;
+	}
+	return out;
+};
+
+/** 落盘一份皮肤（/import 与 gallery-import 共用）：重名追加序号，不覆盖既有导入。 */
+async function writeSkin({ id, name, appearance, fx, fy, imageExt, imageBytes, colors, extra = {} }) {
+	let target = slugify(id, slugify(name, "skin"));
+	if (!ID_RE.test(target)) target = "skin";
+	if (existsSync(join(SKINS_DIR, target))) {
+		for (let n = 2; n < 1000; n++) {
+			const cand = `${target}-${n}`;
+			if (!ID_RE.test(cand)) break;
+			if (!existsSync(join(SKINS_DIR, cand))) {
+				target = cand;
+				break;
+			}
+		}
+	}
+	const manifest = {
+		id: target,
+		name: String(name ?? "").trim().slice(0, 64) || "Imported skin",
+		appearance: ["dark", "light", "adaptive"].includes(appearance) ? appearance : "adaptive",
+		fx: Number.isFinite(Number(fx)) ? Math.min(1, Math.max(0, Number(fx))) : 0.5,
+		fy: Number.isFinite(Number(fy)) ? Math.min(1, Math.max(0, Number(fy))) : 0.5,
+		image: `background.${imageExt}`,
+		colors: typeof colors === "object" && colors !== null ? colors : {},
+		...extra,
+	};
+	await mkdir(join(SKINS_DIR, target), { recursive: true });
+	await writeFile(join(SKINS_DIR, target, manifest.image), imageBytes);
+	await writeFile(join(SKINS_DIR, target, "skin.json"), JSON.stringify(manifest, null, "\t"));
+	return manifest;
+}
+
+/* ---------- DreamSkin.cc 代理 ---------- */
+const DREAMSKIN_API = "https://api.dreamskin.cc/v1";
+const DREAMSKIN_VER_RE = /^ver_[a-z0-9]{8,64}$/;
+const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
+const UPSTREAM_UA = "dsh-dream-skin/0.4 (+https://github.com/DamonYanglong/dsh-dream-skin)";
+/** 上游 2026-12 实测：sort ∈ recent|popular|favorites|trending|discover|featured；
+ *  省略 = 站方默认推荐（显式传 recommended 会 400 invalid_sort）。 */
+const GALLERY_SORTS = new Set(["recent", "popular", "favorites", "trending", "discover", "featured"]);
+
+async function upstream(url, { as = "json", maxBytes = 4 * 1024 * 1024, timeoutMs = 20000 } = {}) {
+	const response = await fetch(url, {
+		headers: { "user-agent": UPSTREAM_UA, accept: as === "json" ? "application/json" : "*/*" },
+		signal: AbortSignal.timeout(timeoutMs),
+	});
+	if (!response.ok) throw new Error(`dreamskin ${response.status} ${response.statusText}`);
+	const declared = Number(response.headers.get("content-length") ?? 0);
+	if (declared > maxBytes) throw new Error(`upstream too large: ${declared} > ${maxBytes}`);
+	const buffer = Buffer.from(await response.arrayBuffer());
+	if (buffer.length > maxBytes) throw new Error(`upstream too large: ${buffer.length} > ${maxBytes}`);
+	if (as === "json") return JSON.parse(buffer.toString("utf8"));
+	return { buffer, type: response.headers.get("content-type") ?? "application/octet-stream" };
+}
+
+/** 列表项瘦身（面板卡片所需字段；缩略图走自有代理路由保持同源与缓存）。 */
+const slimTheme = (it) => ({
+	id: it.id,
+	themeId: it.themeId,
+	name: it.name,
+	author: it.authorDisplayName,
+	license: it.license,
+	version: it.version,
+	appearance: it.displayMeta?.appearance,
+	fx: it.displayMeta?.art?.focusX,
+	fy: it.displayMeta?.art?.focusY,
+	downloads: it.downloadCount,
+	bytes: it.packageBytes,
+	sha256: it.packageSha256,
+	tags: Array.isArray(it.tags) ? it.tags.slice(0, 6) : [],
+	featured: it.featured === true,
+	applyCompatible: it.applyCompatible !== false,
+	thumb: `api/dsh-dream-skin/gallery-thumb?id=${encodeURIComponent(it.id)}`,
+});
+
+/** 缩略图内存缓存（LRU 近似：超限删最旧；上游本身 max-age=86400）。 */
+const thumbCache = new Map();
+const THUMB_CACHE_MAX = 120;
+
+/** 后台预热一页缩略图（并发 4；失败静默——<img> 请求会再试一次）。 */
+async function warmThumbs(ids) {
+	const queue = [...new Set(ids)].filter((id) => DREAMSKIN_VER_RE.test(id) && !thumbCache.has(`${id}:home`));
+	const worker = async () => {
+		for (let id; (id = queue.shift()) !== undefined;) {
+			try {
+				const { buffer, type } = await upstream(`${DREAMSKIN_API}/themes/${id}/preview/thumbnail?variant=home`, { as: "bytes", maxBytes: 2 * 1024 * 1024, timeoutMs: 15000 });
+				if (thumbCache.size >= THUMB_CACHE_MAX) thumbCache.delete(thumbCache.keys().next().value);
+				thumbCache.set(`${id}:home`, { buffer, type });
+			} catch {
+				/* 预热失败不影响列表 */
+			}
+		}
+	};
+	await Promise.all([worker(), worker(), worker(), worker()]);
+}
+
+/** ZIP 读取（central directory 定位；method 0 直读、8 走 inflateRawSync；zip64 拒绝）。 */
+function readZipEntries(buffer) {
+	const n = buffer.length;
+	let eocd = -1;
+	for (let i = n - 22; i >= Math.max(0, n - 65558); i--) {
+		if (buffer.readUInt32LE(i) === 0x06054b50 && i + 22 + buffer.readUInt16LE(i + 20) === n) {
+			eocd = i;
+			break;
+		}
+	}
+	if (eocd < 0) throw new Error("not a zip archive");
+	const count = buffer.readUInt16LE(eocd + 10);
+	const cdSize = buffer.readUInt32LE(eocd + 12);
+	const cdOffset = buffer.readUInt32LE(eocd + 16);
+	if (count === 0xffff || cdOffset === 0xffffffff) throw new Error("zip64 archive unsupported");
+	if (cdOffset + cdSize > eocd) throw new Error("bad central directory");
+	const entries = new Map();
+	let ptr = cdOffset;
+	for (let k = 0; k < count; k++) {
+		if (buffer.readUInt32LE(ptr) !== 0x02014b50) throw new Error("bad central directory entry");
+		const method = buffer.readUInt16LE(ptr + 10);
+		const csize = buffer.readUInt32LE(ptr + 20);
+		const nameLen = buffer.readUInt16LE(ptr + 28);
+		const extraLen = buffer.readUInt16LE(ptr + 30);
+		const commentLen = buffer.readUInt16LE(ptr + 32);
+		const localOff = buffer.readUInt32LE(ptr + 42);
+		const name = buffer.subarray(ptr + 46, ptr + 46 + nameLen).toString("utf8").replaceAll("\\", "/");
+		ptr += 46 + nameLen + extraLen + commentLen;
+		if (name.endsWith("/")) continue;
+		// zip-slip 防护：只接受无路径分隔的扁平文件名（市场包规范即扁平）
+		if (name.includes("/")) continue;
+		if (buffer.readUInt32LE(localOff) !== 0x04034b50) throw new Error("bad local header");
+		const start = localOff + 30 + buffer.readUInt16LE(localOff + 26) + buffer.readUInt16LE(localOff + 28);
+		const raw = buffer.subarray(start, start + csize);
+		if (method === 0) entries.set(name, raw);
+		else if (method === 8) entries.set(name, inflateRawSync(raw, { maxOutputLength: 64 * 1024 * 1024 }));
+		else throw new Error(`unsupported compression method ${method}`);
+	}
+	return entries;
+}
+
+/** 下载并导入一个市场主题：元数据校验 → ZIP sha256 → 解包取 theme.json + 背景 → 落盘。 */
+async function importFromGallery(verId) {
+	if (!DREAMSKIN_VER_RE.test(verId)) throw new Error("bad theme version id");
+	const meta = await upstream(`${DREAMSKIN_API}/themes/${encodeURIComponent(verId)}`);
+	if (meta.id !== verId) throw new Error("theme id mismatch");
+	if (meta.applyCompatible === false) throw new Error("theme is not apply-compatible");
+	if (!(Number(meta.packageBytes) > 0) || Number(meta.packageBytes) > MAX_PACKAGE_BYTES) throw new Error("package size out of range");
+	const { buffer } = await upstream(`${DREAMSKIN_API}/themes/${encodeURIComponent(verId)}/download`, { as: "bytes", maxBytes: MAX_PACKAGE_BYTES, timeoutMs: 60000 });
+	const sha = createHash("sha256").update(buffer).digest("hex");
+	if (typeof meta.packageSha256 === "string" && meta.packageSha256.toLowerCase() !== sha) throw new Error("package sha256 mismatch");
+	const entries = readZipEntries(buffer);
+	const themeName = ["theme.json"].find((f) => entries.has(f));
+	if (!themeName) throw new Error("theme.json missing in package");
+	const theme = JSON.parse(entries.get(themeName).toString("utf8"));
+	const imageEntry = [...entries.keys()].find((f) => f === theme.image) ?? [...entries.keys()].find((f) => /^background\.(jpe?g|png|webp)$/i.test(f)) ?? [...entries.keys()].find((f) => /\.(jpe?g|png|webp)$/i.test(f));
+	if (!imageEntry) throw new Error("background image missing in package");
+	const imageBytes = entries.get(imageEntry);
+	if (imageBytes.length === 0 || imageBytes.length > MAX_IMAGE_BYTES) throw new Error(`background must be 1B..${MAX_IMAGE_BYTES}B`);
+	const imageExt = imageEntry.split(".").pop().toLowerCase();
+	const appearance = theme.appearance === "dark" || theme.appearance === "light" ? theme.appearance : "adaptive";
+	return writeSkin({
+		id: meta.themeId || theme.id || theme.name || verId,
+		name: theme.name || meta.name || verId,
+		appearance,
+		fx: theme.art?.focusX ?? meta.displayMeta?.art?.focusX,
+		fy: theme.art?.focusY ?? meta.displayMeta?.art?.focusY,
+		imageExt,
+		imageBytes,
+		colors: normColors(theme.colors),
+		extra: {
+			importedFrom: `DreamSkin.cc · ${meta.authorDisplayName ?? "unknown"}`,
+			sourceId: meta.themeId ?? theme.id ?? null,
+			versionId: verId,
+			license: meta.license ?? null,
+			credit: `${theme.name ?? meta.name ?? verId} by ${meta.authorDisplayName ?? "?"} · ${meta.license ?? ""} · https://dreamskin.cc/themes/${verId}`,
+		},
+	});
+}
 
 export function apply(ctx) {
 	const guard = (req, res, method) => {
@@ -220,41 +435,26 @@ export function apply(ctx) {
 					return;
 				}
 				try {
-					const name = String(body.name ?? "").trim().slice(0, 64) || "Imported skin";
-					let id = slugify(body.id ?? name);
-					if (!ID_RE.test(id)) id = "skin";
-					// 重名追加序号，不覆盖既有导入
-					if (existsSync(join(SKINS_DIR, id))) {
-						for (let n = 2; n < 1000; n++) {
-							const cand = `${id}-${n}`;
-							if (!existsSync(join(SKINS_DIR, cand))) {
-								id = cand;
-								break;
-							}
-						}
-					}
 					const imageExt = String(body.imageExt ?? "").toLowerCase();
 					if (!["jpg", "jpeg", "png", "webp"].includes(imageExt)) {
 						json(res, 400, { error: "imageExt must be jpg|jpeg|png|webp" });
 						return;
 					}
-					const bin = Buffer.from(String(body.imageBase64 ?? ""), "base64");
-					if (bin.length === 0 || bin.length > MAX_IMAGE_BYTES) {
+					const imageBytes = Buffer.from(String(body.imageBase64 ?? ""), "base64");
+					if (imageBytes.length === 0 || imageBytes.length > MAX_IMAGE_BYTES) {
 						json(res, 400, { error: `background must be 1B..${MAX_IMAGE_BYTES}B` });
 						return;
 					}
-					const manifest = {
-						id,
-						name,
-						appearance: ["dark", "light", "adaptive"].includes(body.appearance) ? body.appearance : "adaptive",
-						fx: Number.isFinite(Number(body.fx)) ? Math.min(1, Math.max(0, Number(body.fx))) : 0.5,
-						fy: Number.isFinite(Number(body.fy)) ? Math.min(1, Math.max(0, Number(body.fy))) : 0.5,
-						image: `background.${imageExt}`,
-						colors: typeof body.colors === "object" && body.colors !== null ? body.colors : {},
-					};
-					await mkdir(join(SKINS_DIR, id), { recursive: true });
-					await writeFile(join(SKINS_DIR, id, manifest.image), bin);
-					await writeFile(join(SKINS_DIR, id, "skin.json"), JSON.stringify(manifest, null, "\t"));
+					const manifest = await writeSkin({
+						id: body.id ?? body.name,
+						name: body.name,
+						appearance: body.appearance,
+						fx: body.fx,
+						fy: body.fy,
+						imageExt,
+						imageBytes,
+						colors: body.colors,
+					});
 					json(res, 200, manifest);
 				} catch (error) {
 					json(res, 500, { error: String(error) });
@@ -281,6 +481,85 @@ export function apply(ctx) {
 					json(res, 200, { removed: id });
 				} catch (error) {
 					json(res, 500, { error: String(error) });
+				}
+			},
+		},
+		{
+			// DreamSkin.cc 列表代理（浏览器 CORS 不放行 127.0.0.1，经 Node 转发）
+			kind: "exact",
+			path: "/api/dsh-dream-skin/gallery",
+			handler: async (req, res) => {
+				if (!guard(req, res, "GET")) return;
+				try {
+					const url = new URL(req.url ?? "/", "http://x");
+					const limit = Math.min(48, Math.max(1, Number(url.searchParams.get("limit")) || 24));
+					const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
+					const sort = url.searchParams.get("sort") ?? "";
+					const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+					if (GALLERY_SORTS.has(sort)) q.set("sort", sort);
+					for (const key of ["tag", "q", "appearance", "seed"]) {
+						const v = url.searchParams.get(key);
+						if (v) q.set(key, v.slice(0, 80));
+					}
+					const body = await upstream(`${DREAMSKIN_API}/themes?${q}`);
+					const items = (Array.isArray(body.items) ? body.items : []).filter((it) => DREAMSKIN_VER_RE.test(it?.id ?? "")).map(slimTheme);
+					json(res, 200, {
+						items,
+						total: Number(body.total) || 0,
+						offset,
+						limit,
+					});
+					void warmThumbs(items.map((it) => it.id));
+				} catch (error) {
+					json(res, 502, { error: `dreamskin.cc unreachable: ${String(error.message ?? error)}` });
+				}
+			},
+		},
+		{
+			// 缩略图代理（同源 + 内存缓存；<img> 直连上游亦可，但统一同源便于桌面壳 CSP）
+			kind: "exact",
+			path: "/api/dsh-dream-skin/gallery-thumb",
+			handler: async (req, res) => {
+				if (!guard(req, res, "GET")) return;
+				try {
+					const url = new URL(req.url ?? "/", "http://x");
+					const id = url.searchParams.get("id") ?? "";
+					const variant = url.searchParams.get("variant") === "task" ? "task" : "home";
+					if (!DREAMSKIN_VER_RE.test(id)) {
+						json(res, 400, { error: "bad id" });
+						return;
+					}
+					const key = `${id}:${variant}`;
+					let hit = thumbCache.get(key);
+					if (hit === undefined) {
+						const { buffer, type } = await upstream(`${DREAMSKIN_API}/themes/${id}/preview/thumbnail?variant=${variant}`, { as: "bytes", maxBytes: 2 * 1024 * 1024 });
+						hit = { buffer, type };
+						if (thumbCache.size >= THUMB_CACHE_MAX) thumbCache.delete(thumbCache.keys().next().value);
+						thumbCache.set(key, hit);
+					}
+					res.writeHead(200, { "content-type": hit.type, "cache-control": "public, max-age=86400" });
+					res.end(hit.buffer);
+				} catch (error) {
+					json(res, 502, { error: `thumb failed: ${String(error.message ?? error)}` });
+				}
+			},
+		},
+		{
+			// 一键导入：下载 → sha256 校验 → 解包 → 落盘（返回与 /import 同形清单）
+			kind: "exact",
+			path: "/api/dsh-dream-skin/gallery-import",
+			handler: async (req, res) => {
+				if (!guard(req, res, "POST")) return;
+				const body = await readJson(req, 64 * 1024);
+				const id = String(body?.id ?? "");
+				if (body === null || !DREAMSKIN_VER_RE.test(id)) {
+					json(res, 400, { error: "bad id" });
+					return;
+				}
+				try {
+					json(res, 200, await importFromGallery(id));
+				} catch (error) {
+					json(res, 502, { error: `import failed: ${String(error.message ?? error)}` });
 				}
 			},
 		},

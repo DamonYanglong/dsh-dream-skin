@@ -196,12 +196,14 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
 		if (opt("--click-text", null)) await evaluate(`(() => { const el = [...document.querySelectorAll("button, a, [role=button], [role=tab], div")].find((e) => e.children.length <= 3 && (e.textContent || "").trim() === ${JSON.stringify(opt("--click-text", null))}); if (el) { el.click(); return true; } return false; })()`);
 		if (opt("--post-wait", null)) await sleep(Number(opt("--post-wait", "0")));
 		if (opt("--eval", null)) console.error("eval →", JSON.stringify(await evaluate(opt("--eval", null))));
-		// 等待画布提交（最多 10s）
-		for (let i = 0; i < 40; i++) {
+		// 等待画布提交到目标主题（最多 15s；导入主题含预解码 + 兴趣中心检测）
+		for (let i = 0; i < 60; i++) {
 			const p = await evaluate(PROBE);
-			if (theme === "off" ? !p.on : (theme === null || p.on)) break;
+			if (theme === null) break;
+			if (theme === "off" ? !p.on : p.theme === theme) break;
 			await sleep(250);
 		}
+		await sleep(Number(opt("--settle", "600")));
 		await screenshot(out);
 		console.log(JSON.stringify(await evaluate(PROBE), null, 2));
 		console.error(`screenshot → ${out}`);
