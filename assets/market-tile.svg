@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#141a33"/>
+      <stop offset="0.45" stop-color="#3a3a6e"/>
+      <stop offset="0.72" stop-color="#8a5a8c"/>
+      <stop offset="1" stop-color="#e0a06a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.22" r="0.40">
+      <stop offset="0" stop-color="#ffe2b0" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#ffb37a" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#ffb37a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0d1a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0b0d1a" stop-opacity="0.62"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.17"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.07"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <circle cx="398" cy="114" r="180" fill="url(#glow)"/>
+    <circle cx="398" cy="114" r="44" fill="#fff1d6"/>
+    <g fill="#ffffff">
+      <circle cx="120" cy="80" r="3" opacity=".7"/>
+      <circle cx="222" cy="122" r="2" opacity=".5"/>
+      <circle cx="64" cy="172" r="2" opacity=".6"/>
+      <circle cx="300" cy="60" r="2.4" opacity=".8"/>
+      <circle cx="470" cy="92" r="2" opacity=".5"/>
+      <circle cx="468" cy="200" r="2" opacity=".4"/>
+      <circle cx="262" cy="88" r="1.6" opacity=".6"/>
+    </g>
+    <path d="M0 400 L120 300 L210 380 L300 310 L400 390 L512 320 L512 512 L0 512 Z" fill="#1a1c3a" opacity=".55"/>
+    <path d="M0 450 L90 390 L200 450 L330 380 L460 455 L512 430 L512 512 L0 512 Z" fill="#0f1026" opacity=".8"/>
+    <rect x="150" width="362" height="512" fill="url(#fade)"/>
+    <rect width="150" height="512" fill="url(#glass)"/>
+    <rect x="148.5" width="1.5" height="512" fill="#ffffff" opacity=".18"/>
+    <rect x="22" y="36" width="106" height="24" rx="12" fill="#ffffff" opacity=".38"/>
+    <g fill="#ffffff" opacity=".55">
+      <circle cx="36" cy="104" r="7"/><rect x="54" y="98" width="72" height="12" rx="6"/>
+      <circle cx="36" cy="146" r="7"/><rect x="54" y="140" width="86" height="12" rx="6"/>
+      <circle cx="36" cy="188" r="7"/><rect x="54" y="182" width="64" height="12" rx="6"/>
+      <circle cx="36" cy="230" r="7"/><rect x="54" y="224" width="78" height="12" rx="6"/>
+    </g>
+    <rect x="14" y="262" width="122" height="34" rx="17" fill="#e8c87a" opacity=".18"/>
+    <circle cx="36" cy="279" r="7" fill="#e8c87a" opacity=".9"/>
+    <rect x="54" y="273" width="70" height="12" rx="6" fill="#e8c87a" opacity=".85"/>
+    <rect x="212" y="176" width="240" height="30" rx="15" fill="#ffffff" opacity=".82"/>
+    <rect x="244" y="222" width="176" height="14" rx="7" fill="#ffffff" opacity=".42"/>
+    <rect x="196" y="330" width="290" height="86" rx="26" fill="#ffffff" opacity=".14" stroke="#ffffff" stroke-opacity=".38" stroke-width="2"/>
+    <rect x="222" y="352" width="180" height="12" rx="6" fill="#ffffff" opacity=".5"/>
+    <rect x="222" y="378" width="30" height="14" rx="7" fill="#ffffff" opacity=".3"/>
+    <circle cx="448" cy="373" r="20" fill="#e8c87a"/>
+    <path d="M441 373h13m-5-5 5 5-5 5" stroke="#1a1d24" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+</svg>
