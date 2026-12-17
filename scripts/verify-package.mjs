@@ -17,7 +17,7 @@ const pass = (msg) => console.log(`  PASS ${msg}`);
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 // files 白名单（J6：白名单制，越界文件拒绝）
-const ALLOWED = new Set(["lib", "cordis.patch.yml", "README.md", "NOTICE.md", "locale", "icon.svg", "CHANGELOG.md", "plugin-detail.zh.md", "plugin-detail.en.md", "themes", "package.json"]);
+const ALLOWED = new Set(["lib", "LICENSE", "cordis.patch.yml", "README.md", "NOTICE.md", "locale", "icon.svg", "CHANGELOG.md", "plugin-detail.zh.md", "plugin-detail.en.md", "themes", "package.json"]);
 const dry = execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: root, encoding: "utf8" });
 const packed = JSON.parse(dry).flatMap((p) => p.files ?? []).map((f) => f.path ?? f);
 const offenders = [...new Set(packed.map((p) => String(p).split("/")[0]).filter((top) => !ALLOWED.has(top) && !top.startsWith("lib") && !top.startsWith("themes") && !top.startsWith("locale")))].filter((t) => t !== "npm");

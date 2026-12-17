@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-dream-skin · build（M1）
+ * dsh-dream-skin-gallery · build（M1）
  *
  * 产出（对齐 dsh-client-modules「构建要求」的产物形态）：
  *   lib/index.js           node 半侧（src/node/index.js 原样复制，ESM）
@@ -169,7 +169,7 @@ writeFileSync(join(outLib, "client.js"), bundle);
 copyFileSync(join(root, "src/node/index.js"), join(outLib, "index.js"));
 
 // ---------- 报告 ----------
-console.log(`dsh-dream-skin build → lib/`);
+console.log(`dsh-dream-skin-gallery build → lib/`);
 for (const item of emitted) console.log(`  asset  ${item.name}  (${item.bytes} bytes)`);
 console.log(`  client ${Object.keys(themes).length} theme(s): ${Object.keys(themes).join(", ")}`);
 console.log(`  bg url ${bgUrlExpr}`);

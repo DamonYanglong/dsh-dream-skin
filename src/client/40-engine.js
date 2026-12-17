@@ -20,7 +20,7 @@ function createSkinEngine(ctx, io) {
 	 *  改写 no-store → 大图每次重绘重拉 = 画布闪烁，故一律走自有 immutable 路由）。 */
 	const builtinArt = new Map();
 	const builtinUrl = (id) => builtinArt.get(id) ?? BG_URL;
-	const importedUrl = (m) => `api/dsh-dream-skin/asset?id=${encodeURIComponent(m.id)}&file=${encodeURIComponent(m.image)}&v=${encodeURIComponent(m.rev ?? "")}`;
+	const importedUrl = (m) => `api/dsh-dream-skin-gallery/asset?id=${encodeURIComponent(m.id)}&file=${encodeURIComponent(m.image)}&v=${encodeURIComponent(m.rev ?? "")}`;
 	/** 并发去重、串行重取（v33 修正：v13c 的单飞缓存把首次列表永久缓存，
 	 *  导入/删除后的 refresh 拿到的是旧 promise → map 缺新 id → 设置回显
 	 *  到达时 themeDefOf 查不到 → 新皮肤被当 off 清掉（导入后不自动选中）；
@@ -30,14 +30,14 @@ function createSkinEngine(ctx, io) {
 		if (importedInflight) return importedInflight;
 		importedInflight = (async () => {
 		try {
-			const body = await apiJson("api/dsh-dream-skin/list");
+			const body = await apiJson("api/dsh-dream-skin-gallery/list");
 			imported.clear();
 			for (const m of Array.isArray(body.themes) ? body.themes : []) {
 				if (typeof m?.id === "string" && typeof m.image === "string") imported.set(m.id, m);
 			}
 			for (const b of Array.isArray(body.builtins) ? body.builtins : []) {
 				if (typeof b?.id === "string" && typeof b.rev === "string") {
-					builtinArt.set(b.id, `api/dsh-dream-skin/builtin?id=${encodeURIComponent(b.id)}&v=${encodeURIComponent(b.rev)}`);
+					builtinArt.set(b.id, `api/dsh-dream-skin-gallery/builtin?id=${encodeURIComponent(b.id)}&v=${encodeURIComponent(b.rev)}`);
 				}
 			}
 			// 列表到位必须补 sync：boot 时持久化的导入主题曾被静默按 off 跳过

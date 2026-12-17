@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-dream-skin · zcode 主题预导入（一次性/可重复）
+ * dsh-dream-skin-gallery · zcode 主题预导入（一次性/可重复）
  *
  * 把 zcode-dream-skin 仓库的 themes/<id>/（zds 格式）转换为
  * ~/.dsh/dream-skins/<id>/{skin.json, background.*}（运行时导入格式）。

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-dream-skin · 真机 E2E 截图/探针（零依赖：Edge headless + CDP over WebSocket）。
+ * dsh-dream-skin-gallery · 真机 E2E 截图/探针（零依赖：Edge headless + CDP over WebSocket）。
  *
  * 用法：
  *   node scripts/shot.mjs <hostPort> <out.png> [--theme <id>] [--w 1440] [--h 900] [--wait 1500]
@@ -171,7 +171,7 @@ export const PROBE = `(() => {
 		conversationCount: document.querySelectorAll("[data-conversation-scroll]").length,
 		dialogOpen: !!document.querySelector('[role="dialog"]'),
 		bodyBgImage: bg.slice(0, 160),
-		styleTags: document.querySelectorAll('style[data-plugin="dsh-dream-skin"]').length,
+		styleTags: document.querySelectorAll('style[data-plugin="dsh-dream-skin-gallery"]').length,
 	};
 })()`;
 

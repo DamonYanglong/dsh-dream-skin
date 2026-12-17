@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-dream-skin · 已认证 API 探针（测试/守卫用，零依赖）。
+ * dsh-dream-skin-gallery · 已认证 API 探针（测试/守卫用，零依赖）。
  *
  * 宿主 webServer 要求 HMAC 签名 cookie（dsh-host-authentication-token）：
  *   cookieName = "dsh-auth-" + b64url(sha256("127.0.0.1:<port>"))
@@ -8,7 +8,7 @@
  * secret 取自 ~/.dsh/.credentials.yaml 的 client-connection/browser-session 记录。
  *
  * CLI：node scripts/dsh-api.mjs <port> <path> [method] [jsonBody]
- *   例：node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/list
+ *   例：node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin-gallery/list
  * 模块：import { dshFetch } from "./dsh-api.mjs" → dshFetch(port, path, init)
  */
 import { createHash, createHmac } from "node:crypto";

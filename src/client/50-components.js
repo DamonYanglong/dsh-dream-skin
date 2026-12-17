@@ -86,7 +86,7 @@ function createPanelComponents(d) {
 	d.form.set("visibility", clamped);
 	};
 	const removeImported = (id) => {
-	apiJson("api/dsh-dream-skin/remove", { method: "POST", body: JSON.stringify({ id }) })
+	apiJson("api/dsh-dream-skin-gallery/remove", { method: "POST", body: JSON.stringify({ id }) })
 	.then(() => d.engine.refreshImported())
 	.then(() => setImportedList([...d.engine.imported.values()]))
 	.then(() => {
@@ -96,7 +96,7 @@ function createPanelComponents(d) {
 	};
 	/** 提交核心：清单 + 图片字节 → POST /import → 刷新 → 自动选中。 */
 	const submitImport = async (manifest, imageBytes, ext) => {
-	const created = await apiJson("api/dsh-dream-skin/import", {
+	const created = await apiJson("api/dsh-dream-skin-gallery/import", {
 	method: "POST",
 	body: JSON.stringify({
 		id: manifest.id,

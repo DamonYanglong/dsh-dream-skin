@@ -1,4 +1,4 @@
-# 皮肤（dsh-dream-skin）
+# 皮肤（dsh-dream-skin-gallery）
 
 给 DeepSeek Harness Web GUI 换肤：全页背景图 + 方向渐变 scrim + 语义色重绑。
 

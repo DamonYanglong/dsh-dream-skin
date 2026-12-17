@@ -10,7 +10,7 @@ const Config = z.object({
 ```
 
 volatile 字段经 dsh-settings 投影为设置表单（命名空间 = profile 条目 id
-`dsh-dream-skin`），浏览器半侧经 `ctx.configForms` 读写，持久化由 Host
+`dsh-dream-skin-gallery`），浏览器半侧经 `ctx.configForms` 读写，持久化由 Host
 settings（cordis.patch.yml）承担——皮肤不自建存储。
 
 依赖 `@deepseek-ai/schemastery`（宿主侧包，profile 内可解析）。

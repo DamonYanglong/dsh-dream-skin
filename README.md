@@ -51,7 +51,7 @@ npm run verify    # 构建 + 7 守卫 + 冒烟（一条命令全检）
 npm run routes    # 重新生成 docs/ROUTE-INDEX.md（新增路由后必跑）
 
 # 真机（宿主已安装本插件；端口见 GUI URL）
-node scripts/dsh-api.mjs <port> /api/dsh-dream-skin/list          # 已认证 API 探针
+node scripts/dsh-api.mjs <port> /api/dsh-dream-skin-gallery/list          # 已认证 API 探针
 node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E 截图 + 画布探针
 ```
 

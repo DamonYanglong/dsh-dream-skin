@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.4.0 (2026-12-17)
+## 0.4.0 (2026-12-17) — 发布名 `dsh-dream-skin-gallery`
+- **改名**：npm 名 `dsh-dream-skin` 已被另一换肤插件占用（lllaaa，v12.16.0），发布名改为
+  `dsh-dream-skin-gallery`；Loader 条目 id / 设置命名空间 / HTTP 路由（`/api/dsh-dream-skin-gallery/*`）/
+  ModuleLoader id 同步改名（避免与同名插件共装时路由冲突）。仓库地址不变。
+  发布：取消 `private`、补 `keywords`/`homepage`/MIT `LICENSE`。
 - **P0 修复**：安装后设置命名空间缺失。根因 = `@deepseek-ai/schemastery` 误放 `dependencies`
   （pnpm 往 profile 装第二份 3.19.0，宿主为 3.20.0 → 双实例）+ M1 遗留 lockfile 指向不可达内网
   nexus。改为 `peerDependencies`（对齐 dsh-better-sidebar / wallpaper-engine）、加

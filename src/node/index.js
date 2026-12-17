@@ -1,4 +1,4 @@
-// dsh-dream-skin · node half
+// dsh-dream-skin-gallery · node half
 //
 // 职责：
 // 1. 声明 volatile Config（theme / visibility / bgPosX）——读写走 ui-settings
@@ -200,7 +200,7 @@ async function writeSkin({ id, name, appearance, fx, fy, imageExt, imageBytes, c
 const DREAMSKIN_API = "https://api.dreamskin.cc/v1";
 const DREAMSKIN_VER_RE = /^ver_[a-z0-9]{8,64}$/;
 const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
-const UPSTREAM_UA = "dsh-dream-skin/0.4 (+https://github.com/DamonYanglong/dsh-dream-skin)";
+const UPSTREAM_UA = "dsh-dream-skin-gallery/0.4 (+https://github.com/DamonYanglong/dsh-dream-skin)";
 /** 上游 2026-12 实测：sort ∈ recent|popular|favorites|trending|discover|featured；
  *  省略 = 站方默认推荐（显式传 recommended 会 400 invalid_sort）。 */
 const GALLERY_SORTS = new Set(["recent", "popular", "favorites", "trending", "discover", "featured"]);
@@ -236,7 +236,7 @@ const slimTheme = (it) => ({
 	tags: Array.isArray(it.tags) ? it.tags.slice(0, 6) : [],
 	featured: it.featured === true,
 	applyCompatible: it.applyCompatible !== false,
-	thumb: `api/dsh-dream-skin/gallery-thumb?id=${encodeURIComponent(it.id)}`,
+	thumb: `api/dsh-dream-skin-gallery/gallery-thumb?id=${encodeURIComponent(it.id)}`,
 });
 
 /** 缩略图内存缓存（LRU 近似：超限删最旧；上游本身 max-age=86400）。 */
@@ -356,7 +356,7 @@ export function apply(ctx) {
 	const routes = [
 		{
 			kind: "exact",
-			path: "/api/dsh-dream-skin/list",
+			path: "/api/dsh-dream-skin-gallery/list",
 			handler: async (req, res) => {
 				if (!guard(req, res, "GET")) return;
 				try {
@@ -372,7 +372,7 @@ export function apply(ctx) {
 		},
 		{
 			kind: "exact",
-			path: "/api/dsh-dream-skin/asset",
+			path: "/api/dsh-dream-skin-gallery/asset",
 			handler: async (req, res) => {
 				if (!guard(req, res, "GET")) return;
 				try {
@@ -398,7 +398,7 @@ export function apply(ctx) {
 		},
 		{
 			kind: "exact",
-			path: "/api/dsh-dream-skin/builtin",
+			path: "/api/dsh-dream-skin-gallery/builtin",
 			handler: async (req, res) => {
 				if (!guard(req, res, "GET")) return;
 				try {
@@ -426,7 +426,7 @@ export function apply(ctx) {
 		},
 		{
 			kind: "exact",
-			path: "/api/dsh-dream-skin/import",
+			path: "/api/dsh-dream-skin-gallery/import",
 			handler: async (req, res) => {
 				if (!guard(req, res, "POST")) return;
 				const body = await readJson(req);
@@ -463,7 +463,7 @@ export function apply(ctx) {
 		},
 		{
 			kind: "exact",
-			path: "/api/dsh-dream-skin/remove",
+			path: "/api/dsh-dream-skin-gallery/remove",
 			handler: async (req, res) => {
 				if (!guard(req, res, "POST")) return;
 				const body = await readJson(req, 1024 * 1024);
@@ -487,7 +487,7 @@ export function apply(ctx) {
 		{
 			// DreamSkin.cc 列表代理（浏览器 CORS 不放行 127.0.0.1，经 Node 转发）
 			kind: "exact",
-			path: "/api/dsh-dream-skin/gallery",
+			path: "/api/dsh-dream-skin-gallery/gallery",
 			handler: async (req, res) => {
 				if (!guard(req, res, "GET")) return;
 				try {
@@ -518,7 +518,7 @@ export function apply(ctx) {
 		{
 			// 缩略图代理（同源 + 内存缓存；<img> 直连上游亦可，但统一同源便于桌面壳 CSP）
 			kind: "exact",
-			path: "/api/dsh-dream-skin/gallery-thumb",
+			path: "/api/dsh-dream-skin-gallery/gallery-thumb",
 			handler: async (req, res) => {
 				if (!guard(req, res, "GET")) return;
 				try {
@@ -547,7 +547,7 @@ export function apply(ctx) {
 		{
 			// 一键导入：下载 → sha256 校验 → 解包 → 落盘（返回与 /import 同形清单）
 			kind: "exact",
-			path: "/api/dsh-dream-skin/gallery-import",
+			path: "/api/dsh-dream-skin-gallery/gallery-import",
 			handler: async (req, res) => {
 				if (!guard(req, res, "POST")) return;
 				const body = await readJson(req, 64 * 1024);
@@ -570,5 +570,5 @@ export function apply(ctx) {
 		return () => {
 			for (const dispose of disposers) dispose?.();
 		};
-	}, "dsh-dream-skin: skin library routes");
+	}, "dsh-dream-skin-gallery: skin library routes");
 }

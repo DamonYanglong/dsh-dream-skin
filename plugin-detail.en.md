@@ -1,4 +1,4 @@
-# Skin (dsh-dream-skin)
+# Skin (dsh-dream-skin-gallery)
 
 Reskin the DeepSeek Harness web GUI: full-page background art + directional gradient scrims + semantic color rebinding.
 

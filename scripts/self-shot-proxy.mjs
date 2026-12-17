@@ -1,4 +1,4 @@
-// dsh-dream-skin · self-screenshot proxy
+// dsh-dream-skin-gallery · self-screenshot proxy
 // 在 127.0.0.1:54199 起一个注入认证 cookie 的反代 → 目标 Harness web 端口。
 // 用法：node proxy.mjs <targetPort> <secretBase64url>
 import { createHash, createHmac } from "node:crypto";

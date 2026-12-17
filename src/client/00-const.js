@@ -5,11 +5,11 @@
  */
 const react = require("react");
 
-const PACKAGE_ID = "dsh-dream-skin";
+const PACKAGE_ID = "dsh-dream-skin-gallery";
 /** volatile Config 命名空间 = profile 条目 id（ui-settings「Configuration forms」）。 */
-const ENTRY_ID = "dsh-dream-skin";
+const ENTRY_ID = "dsh-dream-skin-gallery";
 /** 设置行文案命名空间（ctx.locale.register）。 */
-const LOCALE_NS = "dsh-dream-skin";
+const LOCALE_NS = "dsh-dream-skin-gallery";
 /** 骨架样式表（唯一全局样式表，见 skeleton.css 注释）。 */
 const SKELETON_CSS = __SKELETON_CSS_PLACEHOLDER__;
 /** 内置主题定义（构建期从 themes/<id>/ 生成）。 */

@@ -26,7 +26,7 @@ async function apiJson(path, init) {
 const reportError = (stage, error) => {
 	try {
 		const message = `${stage}: ${error instanceof Error ? `${error.message}` : String(error)}`;
-		console.error(`[dsh-dream-skin] ${message}`, error);
+		console.error(`[dsh-dream-skin-gallery] ${message}`, error);
 		document.documentElement.setAttribute("data-dsb-error", message);
 	} catch {
 		/* 报错路径自身不抛 */
@@ -34,4 +34,4 @@ const reportError = (stage, error) => {
 };
 
 
-const importedUrl = (m) => `api/dsh-dream-skin/asset?id=${encodeURIComponent(m.id)}&file=${encodeURIComponent(m.image)}&v=${encodeURIComponent(m.rev ?? "")}`;
+const importedUrl = (m) => `api/dsh-dream-skin-gallery/asset?id=${encodeURIComponent(m.id)}&file=${encodeURIComponent(m.image)}&v=${encodeURIComponent(m.rev ?? "")}`;

@@ -31,7 +31,7 @@ function createGallerySection(d) {
 		setLoading(true);
 		setError(null);
 		try {
-			const body = await apiJson(`api/dsh-dream-skin/gallery?offset=${offset}&limit=${PAGE}${sort === "default" ? "" : `&sort=${encodeURIComponent(sort)}`}&q=${encodeURIComponent(query)}`);
+			const body = await apiJson(`api/dsh-dream-skin-gallery/gallery?offset=${offset}&limit=${PAGE}${sort === "default" ? "" : `&sort=${encodeURIComponent(sort)}`}&q=${encodeURIComponent(query)}`);
 			if (my !== seqRef.current) return;
 			const fresh = Array.isArray(body.items) ? body.items : [];
 			setItems(reset ? fresh : [...items, ...fresh]);
@@ -51,7 +51,7 @@ function createGallerySection(d) {
 		setImporting(item.id);
 		setError(null);
 		try {
-			const manifest = await apiJson("api/dsh-dream-skin/gallery-import", { method: "POST", body: JSON.stringify({ id: item.id }) });
+			const manifest = await apiJson("api/dsh-dream-skin-gallery/gallery-import", { method: "POST", body: JSON.stringify({ id: item.id }) });
 			onImported(manifest);
 		} catch (e) {
 			setError(`${item.name}: ${String(e?.message ?? e)}`);

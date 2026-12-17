@@ -65,7 +65,7 @@ function apply(ctx) {
 			ctx.slots.register(
 				{
 					name: "settings.general.item",
-					id: "dream-skin",
+					id: "dream-skin-gallery",
 					order: 13,
 					label: () => t("row.title"),
 				},

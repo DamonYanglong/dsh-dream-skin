@@ -5,7 +5,7 @@
 ```
 themes/<id>/{theme.json, dsw.json, image}
   → 资产：sha1 前 12 位做 revision，lib/assets/<name>-<rev>.<ext>，
-          引用编译为 require.asset("plugins/dsh-dream-skin/assets/…")
+          引用编译为 require.asset("plugins/dsh-dream-skin-gallery/assets/…")
           （路径段 encodeURIComponent 后再编码 !'()*）
   → lib/client.js：ModuleLoader factory 形态 bundle
         （src/client/bundle.template.js 注入 CSS/token/资产 URL）
@@ -46,9 +46,9 @@ stub DOM/cordis ctx 加载 `lib/client.js`，验证状态机：
 逐条轮试。模块导出 `dshFetch(port, path, init)` / `signCookie(port, secret)` 供 shot.mjs 复用。
 
 ```
-node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/list
-node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/gallery?offset=0
-node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin/gallery-import POST '{"id":"ver_…"}'
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin-gallery/list
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin-gallery/gallery?offset=0
+node scripts/dsh-api.mjs 49237 /api/dsh-dream-skin-gallery/gallery-import POST '{"id":"ver_…"}'
 ```
 
 ## shot.mjs（真机 E2E 截图/探针）
@@ -82,15 +82,15 @@ node scripts/shot.mjs 49237 /tmp/c.png --eval "<打开面板的 js>" --upload ".
 旧手工流程（备查）：
 
 1. `npm run build`（本包零运行时依赖；`@deepseek-ai/schemastery` 由宿主解析，不要 `npm install` 它）
-2. `ln -sfn $PWD ~/.dsh/profiles/<profile>/node_modules/dsh-dream-skin`
-3. profile `package.json`：dependencies 加 `"dsh-dream-skin": "link:~/<repo 路径>"`
-   **且** `dsh.profile.bundles` 加 `"dsh-dream-skin"`（两处都要——运行时解析表
+2. `ln -sfn $PWD ~/.dsh/profiles/<profile>/node_modules/dsh-dream-skin-gallery`
+3. profile `package.json`：dependencies 加 `"dsh-dream-skin-gallery": "link:~/<repo 路径>"`
+   **且** `dsh.profile.bundles` 加 `"dsh-dream-skin-gallery"`（两处都要——运行时解析表
    只收 installation 闭包 + 选中 bundle 的闭包，仅 symlink 不入表）。
    本包自带 `cordis.patch.yml`（`dsh.bundle.patch`）用 `insert` 提供 Loader 条目。
 4. 主题选择写 profile 用户 patch 的 config 覆盖行：
    ```yaml
-   - id: dsh-dream-skin
-     name: dsh-dream-skin
+   - id: dsh-dream-skin-gallery
+     name: dsh-dream-skin-gallery
      config:
        theme: gothic-void-crusade   # off = 还原官方外观
    ```
@@ -99,5 +99,5 @@ node scripts/shot.mjs 49237 /tmp/c.png --eval "<打开面板的 js>" --upload ".
    重组合会热替换链接包的构建产物。改完代码 `npm run build` 后对 patch
    做一次无害编辑（如追加/改写一行注释）触发重组合即可，无需重启或 GUI 操作。
 6. 验证：`curl -o /dev/null -w %{http_code}
-   http://127.0.0.1:<port>/plugins/dsh-dream-skin/assets/<emitted>` →
+   http://127.0.0.1:<port>/plugins/dsh-dream-skin-gallery/assets/<emitted>` →
    200（未激活/解析失败均为 404）。

@@ -6,11 +6,11 @@
 
 | Method | Path |
 |---|---|
-| `GET` | `/api/dsh-dream-skin/list` |
-| `GET` | `/api/dsh-dream-skin/asset` |
-| `GET` | `/api/dsh-dream-skin/builtin` |
-| `POST` | `/api/dsh-dream-skin/import` |
-| `POST` | `/api/dsh-dream-skin/remove` |
-| `GET` | `/api/dsh-dream-skin/gallery` |
-| `GET` | `/api/dsh-dream-skin/gallery-thumb` |
-| `POST` | `/api/dsh-dream-skin/gallery-import` |
+| `GET` | `/api/dsh-dream-skin-gallery/list` |
+| `GET` | `/api/dsh-dream-skin-gallery/asset` |
+| `GET` | `/api/dsh-dream-skin-gallery/builtin` |
+| `POST` | `/api/dsh-dream-skin-gallery/import` |
+| `POST` | `/api/dsh-dream-skin-gallery/remove` |
+| `GET` | `/api/dsh-dream-skin-gallery/gallery` |
+| `GET` | `/api/dsh-dream-skin-gallery/gallery-thumb` |
+| `POST` | `/api/dsh-dream-skin-gallery/gallery-import` |

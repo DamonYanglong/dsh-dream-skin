@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * dsh-dream-skin · client bundle 冒烟测试（零依赖，v5 契约）
+ * dsh-dream-skin-gallery · client bundle 冒烟测试（零依赖，v5 契约）
  *
  * stub 层实现「权威文档契约」（slot-catalog.ts 源码 + ui-settings/slots 文档）：
  * - require 白名单仅 react：出现任何其他 external require 直接失败
@@ -221,7 +221,7 @@ windowStub.__ModuleLoader__ = { load(row) { loaded.push(row); } };
 vm.createContext(context);
 vm.runInContext(bundle, context, { filename: "lib/client.js" });
 assert.equal(loaded.length, 1, "bundle registers exactly one row");
-assert.equal(loaded[0].id, "dsh-dream-skin");
+assert.equal(loaded[0].id, "dsh-dream-skin-gallery");
 
 const exports = loaded[0].factory(requireStub);
 assert.equal(typeof exports.apply, "function");
@@ -256,7 +256,7 @@ const ctx = {
 	},
 	configForms: {
 		get(ns) {
-			assert.equal(ns, "dsh-dream-skin");
+			assert.equal(ns, "dsh-dream-skin-gallery");
 			return {
 				getSnapshot: () => ({ value: settingsValue }),
 				subscribe(fn) {
@@ -326,12 +326,12 @@ const scrimEl = () => [...bodyChildrenStore].find((el) => el.className === "dsb_
 exports.apply(ctx);
 const styleTags = () => (styleTag && !styleTag.removed && styleTag.tagName === "STYLE" ? [styleTag] : []);
 assert.equal(styleTags().length, 1, "skeleton style installed");
-assert.equal(styleTags()[0].dataset.pluginCss, "dsh-dream-skin/skeleton");
+assert.equal(styleTags()[0].dataset.pluginCss, "dsh-dream-skin-gallery/skeleton");
 assert.ok(styleTags()[0].textContent.includes('html[data-dsb-on][data-dsb-theme="gothic-void-crusade"]'), "layer scoping rule baked into skeleton");
 assert.ok(styleTags()[0].textContent.includes("rgb(var(--dsb-d-rgb) / var(--dsb-a-base"), "layer colors parameterized by theme base color + alpha var");
 assert.equal(htmlEl.attrs.has("data-dsb-on"), false, "off before settings arrive");
 assert.equal(overrideLayer, null);
-assert.ok(localeRegistry.has("dsh-dream-skin"), "locale dictionaries registered");
+assert.ok(localeRegistry.has("dsh-dream-skin-gallery"), "locale dictionaries registered");
 assert.equal(typeof windowStub.__dsb__, "object", "debug handle exposed");
 
 // ---------- 场景 2：三处注册齐全（行 + 侧栏图标 + 主栏页面） ----------
@@ -341,12 +341,12 @@ assert.ok(registrations.has("main"), "main page registered");
 const row = registrations.get("settings.general.item");
 const icon = registrations.get("sidebar.panellist");
 const page = registrations.get("main");
-assert.equal(row.options.id, "dream-skin");
+assert.equal(row.options.id, "dream-skin-gallery");
 assert.equal(typeof row.options.label, "function", "row label thunk");
 assert.equal(row.options.label(), "皮肤");
-assert.equal(icon.options.id, "dsh-dream-skin", "panel id = package id");
+assert.equal(icon.options.id, "dsh-dream-skin-gallery", "panel id = package id");
 assert.equal(typeof icon.options.label, "function");
-assert.equal(page.options.key, "dsh-dream-skin", "main keyed by panel id");
+assert.equal(page.options.key, "dsh-dream-skin-gallery", "main keyed by panel id");
 
 // ---------- 场景 3：设置行无 props 物化渲染 ----------
 rowComponent = row.Component;
@@ -380,17 +380,17 @@ assert.ok(
 settingsValue = { theme: "gothic-void-crusade" };
 for (const fn of formListeners) fn();
 await new Promise((resolve) => setImmediate(resolve)); // v16: applyTheme 走预解码微任务提交
-assert.ok(fetchCalls.some((c) => c.path === "api/dsh-dream-skin/list"), "panel fetched the imported list");
+assert.ok(fetchCalls.some((c) => c.path === "api/dsh-dream-skin-gallery/list"), "panel fetched the imported list");
 
 
 assert.equal(htmlEl.attrs.get("data-dsb-on"), "", "canvas gate on");
 assert.equal(htmlEl.attrs.get("data-dsb-theme"), "gothic-void-crusade", "theme gate for scoped layer rules");
 const bodyBgImage = bodyEl.style.map.get("background-image");
-assert.ok(bodyBgImage && bodyBgImage.includes("#asset:plugins/dsh-dream-skin/assets/background-e84cc454728d.jpg"), "body background carries builtin art URL (Codex-parity CSS background layers)");
+assert.ok(bodyBgImage && bodyBgImage.includes("#asset:plugins/dsh-dream-skin-gallery/assets/background-e84cc454728d.jpg"), "body background carries builtin art URL (Codex-parity CSS background layers)");
 assert.ok(bodyBgImage.includes("linear-gradient(180deg") && bodyBgImage.includes("linear-gradient(90deg"), "fade + shade scrim gradient layers present");
 assert.equal(bodyEl.style.map.get("background-size"), "100% 100%, 100% 100%, cover", "scrim layers full-bleed, art cover");
 assert.ok(overrideLayer, "override layer registered");
-assert.equal(overrideLayer.source, "dsh-dream-skin");
+assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].dark, "#f3ead7");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].light, "var(--dsw-static-neutral-bluish-1000)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-layer-1"], undefined, "material tokens NOT in global override (scoped to #root instead)");
@@ -482,7 +482,7 @@ formWrites.length = 0;
 settingsValue = { theme: "codex-deepseek" };
 for (const fn of formListeners) fn();
 await new Promise((resolve) => setImmediate(resolve)); // 预解码提交
-assert.equal(overrideLayer.source, "dsh-dream-skin");
+assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 const sidebarFill = overrideLayer.tokens["--dsw-specific-sidebar-fill"];
 assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))", "dark-shell sidebar veil: near-solid, zds 0.72-0.84 parity (v29)");
 assert.equal(sidebarFill.light, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 28%))", "light shell also uses dark-tone veil (dark sidebar + light content)");
@@ -496,7 +496,7 @@ const dRgb = htmlEl.style.map.get("--dsb-d-rgb").split(" ").map(Number);
 const lRgb = htmlEl.style.map.get("--dsb-l-rgb").split(" ").map(Number);
 assert.ok(dRgb.every((v) => v < 30), "dark-shell scrim base is near-black of theme hue (no white wash)");
 assert.ok(lRgb.every((v) => v > 200), "light-shell scrim base is near-white of theme hue");
-assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin/asset?id=codex-deepseek&file=background.jpg&v="), "imported asset URL content-versioned for immutable caching");
+assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin-gallery/asset?id=codex-deepseek&file=background.jpg&v="), "imported asset URL content-versioned for immutable caching");
 const objPos = bodyEl.style.map.get("background-position");
 assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "v22: scrim centered, art at detected interest center (fallback center in stub)");
 
