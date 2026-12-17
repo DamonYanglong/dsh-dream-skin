@@ -7,7 +7,7 @@
 
 ## 发布步骤（npm → 收录）
 
-1. **npm**：`npm login` → `npm publish --access public`（包名 `dsh-dream-skin-gallery`；`npm pack --dry-run` 先核对清单）。
+1. **npm** ✅ 已发布 https://www.npmjs.com/package/dsh-dream-skin-gallery （v0.4.0，2026-12-18）。后续版本：改 package.json version → `npm pack --dry-run` 核对 → `npm publish --access public`（2FA OTP）。
    注意：`dsh plugin add` 不装 24 小时内发布的版本——自测请写版本号 `dsh plugin add dsh-dream-skin-gallery@0.4.0`。
 2. **GitHub**：仓库加 topic `dsh-plugin`（收录要求）；打 tag `v0.4.0`。
 3. **收录 PR**（✅ 已开：[awesome-dsh-plugin#24068](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/24068)，等 CI + 维护者评审）：fork awesome-dsh-plugin → 新建 `data/plugins/DamonYanglong__dsh-dream-skin.yml`（内容 = 本目录 yml）→ PR。CI 自动校验文件名/url/category/描述/仓库年龄；维护者读仓库后合并，通常一天内 dsh-market 与 Discover 即可见。

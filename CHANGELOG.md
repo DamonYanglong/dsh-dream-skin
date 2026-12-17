@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (2026-12-17) — 发布名 `dsh-dream-skin-gallery`
+## 0.4.0 (2026-12-17) — 发布名 `dsh-dream-skin-gallery`，npm 已发布 https://www.npmjs.com/package/dsh-dream-skin-gallery/v/0.4.0
 - **改名**：npm 名 `dsh-dream-skin` 已被另一换肤插件占用（lllaaa，v12.16.0），发布名改为
   `dsh-dream-skin-gallery`；Loader 条目 id / 设置命名空间 / HTTP 路由（`/api/dsh-dream-skin-gallery/*`）/
   ModuleLoader id 同步改名（避免与同名插件共装时路由冲突）。仓库地址不变。

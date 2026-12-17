@@ -37,6 +37,7 @@ volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
 ## 安装
 
 - **本地目录**（开发）：DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`（link 形态）。
+- **npm（已发布）**：`dsh-dream-skin-gallery@0.4.0` —— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery`（24 小时内的新版本需写明版本号 `@0.4.0`）。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
 - **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
 - 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
   `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。
