@@ -5,7 +5,10 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "repository": "https://github.com/DamonYanglong/dsh-dream-skin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DamonYanglong/dsh-dream-skin.git"
+  },
   "homepage": "https://github.com/DamonYanglong/dsh-dream-skin#readme",
   "keywords": [
     "deepseek-harness",
