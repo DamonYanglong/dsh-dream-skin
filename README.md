@@ -40,6 +40,8 @@ volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
 - **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
 - 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
   `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。
+- 若同一宿主进程里曾以 **link 形态**装过本包、再改为 tarball 安装，需重启一次 DSH
+  （宿主 HMR 对曾 link 的包名保留「→ 仓库路径」的模块映射；干净进程无此问题）。
 
 ## 构建 / 验证 / 真机探针
 

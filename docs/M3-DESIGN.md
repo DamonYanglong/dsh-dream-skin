@@ -225,6 +225,13 @@ N1→verify-orchestrator；N2→verify-routes；B1→verify-skeleton；B2→veri
 > `sidebar.panellist` occupant active；`setTheme()` 经 configForms → Host → profile patch 全链路通。
 > 下面保留原始定位记录供回溯。
 
+> **补充（tarball 形态，2026-12-17 23:25）**：在同一宿主进程里先 link 再换 tarball，会复现
+> `failed to import … imported from <仓库路径>`：宿主 HMR 对曾 link 的包名保留 `→ 仓库 realpath`
+> 的模块映射，而 profile-resolution 的 `linkedRoots` 已不含仓库，于是按旧路径的裸 Node 解析失败。
+> 这是宿主进程级缓存，**重启宿主后 tarball 形态正常**（profile 副本的 `packageDir`/peerDeps 均正确，
+> 解析路径与 dsh-better-sidebar 等已装插件一致）。原「怀疑方向 ③安装/卸载循环留下 Loader 树脏状态」
+> 说的就是这个现象；它不是清单缺陷，清单缺陷是上面的 schemastery 双实例。
+
 **现象**：`install_bundle <tarball>` 后路由激活（asset/list 200），但 `settings/describe`
 不含 `dsh-dream-skin` 命名空间 → configForms 镜像空 → 主题不生效。
 重启后可能恢复（待验证：本 session 的安装/卸载/重装循环可能加剧了状态脏）。
