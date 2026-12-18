@@ -54,6 +54,12 @@ const reactStub = {
 		if (typeof type === "function") {
 			const outer = rendering;
 			rendering = type;
+			// 嵌套函数组件：每次渲染从第 0 格重新对齐 hooks（与顶层 renderTree 同款）。
+			// 不重置的话，上一轮渲染结束时的游标会顺延到下一轮，有状态的嵌套组件
+			// （如皮肤市场）每次重渲染都会拿到全新的格子，状态永远对不回去。
+			const nested = hookSlots.get(type) ?? { idx: 0, cells: [] };
+			nested.idx = 0;
+			hookSlots.set(type, nested);
 			try {
 				return type({ ...props, children: children.length <= 1 ? children[0] : children });
 			} finally {
@@ -85,9 +91,26 @@ const reactStub = {
 			},
 		];
 	},
-	/** 真实语义按 deps（组件内均为 []）只在首次挂载渲染时执行一次。 */
-	useEffect(fn) {
-		if ((renderCounts.get(rendering) ?? 0) === 0) effectCleanups.push(fn() ?? null);
+	/** 与真实语义一致：按 deps 判断——首次挂载执行一次，之后仅在依赖变化时执行；
+	 *  不传 deps = 每次渲染后都执行。此前只认「deps 均为 [] ⇒ 仅挂载时」这一特例，
+	 *  覆盖不到图库这种靠 [open, sort, query] 变化触发加载的副作用（2026-12-18 升级）。 */
+	useEffect(fn, deps) {
+		const slots = hookSlots.get(rendering) ?? { idx: 0, cells: [] };
+		hookSlots.set(rendering, slots);
+		const i = slots.idx++;
+		let cell = slots.cells[i];
+		if (cell === undefined) {
+			cell = { initialized: false, deps: undefined, cleanup: null };
+			slots.cells[i] = cell;
+		}
+		const same = cell.initialized && deps !== undefined && Array.isArray(deps) && Array.isArray(cell.deps)
+			&& deps.length === cell.deps.length && deps.every((v, k) => Object.is(v, cell.deps[k]));
+		if (!same) {
+			cell.cleanup?.();
+			cell.cleanup = fn() ?? null;
+			cell.deps = deps;
+			cell.initialized = true;
+		}
 	},
 	/** useRef：按调用序占一格，跨渲染返回同一对象（55-gallery 的请求序号持有）。 */
 	useRef(init) {
@@ -207,8 +230,19 @@ const context = { window: windowStub, console, Symbol, JSON, Object, Number, Mat
  *  #rrggbb，解析得 null 后 rgbToHsl(null) 抛 "object null is not iterable"，
  *  导入皮肤上不了妆、面板整块白屏（调用栈 rgbToHsl → derivePalettes → themeDefOf → sync）。 */
 const fetchCalls = [];
+/** 图库桩：可分页、可切失败（场景 10 用）。列表接口返回 { items, total }。 */
+const galleryStub = { items: [], total: 0, fail: false, calls: [] };
+const galleryItem = (n) => ({ id: `ver_${String(n).padStart(3, "0")}`, name: `皮肤 ${n}`, author: "作者", license: "MIT", downloads: n, thumb: `api/dsh-dream-skin-gallery/gallery-thumb?id=ver_${n}` });
 function fetchStub(path, init) {
 	fetchCalls.push({ path, init });
+	if (typeof path === "string" && path.startsWith("api/dsh-dream-skin-gallery/gallery?")) {
+		if (galleryStub.fail) return Promise.resolve({ ok: false, status: 502, json: async () => ({ error: "dreamskin 502 Bad Gateway" }) });
+		const url = new URL(path, "http://x");
+		const offset = Number(url.searchParams.get("offset")) || 0;
+		const limit = Number(url.searchParams.get("limit")) || 24;
+		galleryStub.calls.push({ offset, limit });
+		return Promise.resolve({ ok: true, json: async () => ({ items: galleryStub.items.slice(offset, offset + limit), total: galleryStub.total }) });
+	}
 	return Promise.resolve({
 		ok: true,
 		json: async () => ({
@@ -507,6 +541,59 @@ assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin-
 const objPos = bodyEl.style.map.get("background-position");
 assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "v22: scrim centered, art at detected interest center (fallback center in stub)");
 
+// ---------- 场景 10：皮肤市场交互（2026-12-18 用户反馈：加载远端皮肤后面板不能滚动；失败后没有重试入口）----------
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const galleryButtons = () => [...allNodes(pageTree)].filter((n) => n.type === "button");
+const gCardsNow = () => [...allNodes(pageTree)].filter((n) => n.type === "button" && String(n.props.className ?? "").startsWith("dsb_gCard"));
+const textButton = (text) => galleryButtons().find((n) => n.children?.[0] === text);
+const progressText = () => [...allNodes(pageTree)].filter((n) => String(n.props.className ?? "").split(" ").includes("dsb_galleryCount")).map((n) => n.children?.[0]).join("|");
+Object.assign(galleryStub, { items: Array.from({ length: 30 }, (_, i) => galleryItem(i + 1)), total: 30, fail: false, calls: [] });
+rerender(pageComponent);
+const galleryToggle = findNode(pageTree, byClass("dsb_galleryToggle"));
+assert.ok(galleryToggle, "gallery toggle rendered (closed by default)");
+assert.equal(findNode(pageTree, byClass("dsb_galleryControls")), null, "gallery closed: no sort/search controls");
+// 展开 → 依赖 [open] 的副作用触发首屏加载 → 24 张卡片 + 进度文案
+galleryToggle.props.onClick();
+rerender(pageComponent);
+await settle(); await settle();
+rerender(pageComponent);
+assert.equal(gCardsNow().length, 24, "opening the gallery loads the first page of 24 cards");
+assert.deepEqual(galleryStub.calls[0], { offset: 0, limit: 24 }, "first page requested from offset 0");
+assert.equal(progressText(), "已显示 24 / 共 30", "progress counter shows loaded vs total");
+assert.ok(textButton("加载更多"), "load-more fallback button present while more pages exist");
+assert.ok(findNode(pageTree, byClass("dsb_galleryMore")), "auto-load sentinel region rendered");
+// 「加载更多」兜底：追加下一页，不重排已加载的卡片
+textButton("加载更多").props.onClick();
+await settle(); await settle();
+rerender(pageComponent);
+assert.equal(gCardsNow().length, 30, "load more appends the next page (30 of 30)");
+assert.equal(gCardsNow()[0].props.title, "皮肤 1 · 作者 · MIT", "already loaded cards keep their order");
+assert.equal(textButton("加载更多"), undefined, "load-more button gone once everything is loaded");
+assert.equal(progressText(), "已显示 30 / 共 30", "progress counter updates");
+// 首屏加载失败 → 错误可见 + 有「重试」按钮（此前失败后没有任何重试入口）
+galleryStub.fail = true;
+// 排序下拉的类名是两个类（dsb_themeSelect dsb_gallerySort），按类名包含匹配
+const sortSelect = () => [...allNodes(pageTree)].find((n) => n.type === "select" && String(n.props.className ?? "").split(" ").includes("dsb_gallerySort"));
+sortSelect().props.onChange({ target: { value: "recent" } });
+rerender(pageComponent);
+await settle(); await settle();
+rerender(pageComponent);
+assert.equal(gCardsNow().length, 0, "changing sort resets the list");
+assert.ok(findNode(pageTree, (n) => String(n.props.className ?? "").split(" ").includes("dsb_importError") && n.children?.[0]?.includes?.("502")), "load failure is surfaced");
+assert.ok(textButton("重试"), "a retry button is offered after a failed load");
+assert.equal(textButton("加载更多"), undefined, "no load-more button when the first page failed");
+galleryStub.fail = false;
+textButton("重试").props.onClick();
+await settle(); await settle();
+rerender(pageComponent);
+assert.equal(gCardsNow().length, 24, "retry reloads the first page");
+assert.equal(textButton("重试"), undefined, "retry button disappears after a successful load");
+// 收起 → 控件与卡片全部卸下
+findNode(pageTree, byClass("dsb_galleryToggle")).props.onClick();
+rerender(pageComponent);
+assert.equal(gCardsNow().length, 0, "collapsing the gallery unmounts the cards");
+assert.equal(findNode(pageTree, byClass("dsb_galleryControls")), null, "collapsing the gallery unmounts the controls");
+
 // ---------- 场景 8：dispose（HMR/停用）→ 样式表与全局状态全清 ----------
 settingsValue = { theme: "gothic-void-crusade" };
 for (const fn of formListeners) fn();
@@ -523,4 +610,4 @@ assert.equal(htmlEl.attrs.has("data-dsb-on"), false);
 assert.equal(htmlEl.style.map.size, 0);
 assert.equal(bodyEl.style.map.get("background-image"), undefined, "body background layers cleared on dispose");
 
-console.log("smoke-test: 8 scenarios passed ✓");
+console.log("smoke-test: all scenarios passed ✓");

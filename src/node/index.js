@@ -219,6 +219,23 @@ async function upstream(url, { as = "json", maxBytes = 4 * 1024 * 1024, timeoutM
 	return { buffer, type: response.headers.get("content-type") ?? "application/octet-stream" };
 }
 
+/** 幂等 GET 的一次自动重试（2026-12-18）：上游偶发瞬时失败——连接失败或 5xx，紧接着
+ *  再请求就成功（当日多次实测：首次 502 / fetch failed，几秒后 200）。列表请求失败时
+ *  用户此前只能改排序才会重新加载。只重试一次、间隔很短，把这类失败变成用户无感的一拍
+ *  延迟；4xx 是确定的坏请求（例如不支持的 sort），不重试。 */
+async function upstreamJsonRetry(url, { retries = 1, delayMs = 700 } = {}) {
+	let last;
+	for (let attempt = 0; ; attempt += 1) {
+		try {
+			return await upstream(url);
+		} catch (error) {
+			last = error;
+			if (attempt >= retries || /^dreamskin 4\d\d\b/.test(String(error?.message ?? ""))) throw last;
+			await new Promise((resolve) => setTimeout(resolve, delayMs));
+		}
+	}
+}
+
 /** 列表项瘦身（面板卡片所需字段；缩略图走自有代理路由保持同源与缓存）。 */
 const slimTheme = (it) => ({
 	id: it.id,
@@ -501,7 +518,7 @@ export function apply(ctx) {
 						const v = url.searchParams.get(key);
 						if (v) q.set(key, v.slice(0, 80));
 					}
-					const body = await upstream(`${DREAMSKIN_API}/themes?${q}`);
+					const body = await upstreamJsonRetry(`${DREAMSKIN_API}/themes?${q}`);
 					const items = (Array.isArray(body.items) ? body.items : []).filter((it) => DREAMSKIN_VER_RE.test(it?.id ?? "")).map(slimTheme);
 					json(res, 200, {
 						items,

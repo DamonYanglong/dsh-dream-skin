@@ -4,8 +4,8 @@
  *
  * [V1] 违规输出 `[V1] verify-skeleton: <detail>` 并 exit 1；全绿输出 PASS 行。
  * 守卫对象：src/client/skeleton.css（源）——产物由 build 注入，源即真源。
- * R1（右栏阅读面恢复官方材质）、R2（左栏小字可读性）与上述诸条同属「规则在位 +
- * 门控正确」的结构判据。
+ * R1（右栏阅读面恢复官方材质）、R2（左栏小字可读性）、R3（面板滚动契约）与上述诸条
+ * 同属「规则在位 + 门控正确」的结构判据。
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -88,6 +88,27 @@ if (!leftTextRestored) errors.push(`R2 左栏小字可读性规则缺失：需 $
 const leftUngated = leftRules.filter((m) => !m[1].includes(LIGHT_GATE));
 if (leftUngated.length > 0) errors.push(`R2 左栏文字规则必须只在浅色壳生效（深色壳文字为浅色、本就清晰），发现未加浅色壳门控的选择器: ${leftUngated[0][1].trim().slice(0, 80)}`);
 if (!errors.some((e) => e.startsWith("R2"))) pass("R2 左栏小字可读性（浅色壳门控 + 三档文字基于主题暗调）");
+
+// ── R3：面板滚动契约（2026-12-18 用户反馈：皮肤面板加载远端皮肤后不能向下滚动）。
+// 宿主给面板页的容器不提供滚动（中间列是 overflow:hidden），面板必须自己滚动：
+// .dsb_panel 以视口高为上限、溢出时在面板内滚，且滚轮不外泄到外层（overscroll-behavior）。
+// 取 max-height 而不是 height：父容器高度不确定时它退化成 none（面板照常展开），不会塌成 0。
+// 图库的排序 / 搜索控件必须吸顶（翻几十张卡片时仍可改筛选），并有自己的层叠级别与底色。──
+const ruleOf = (selector) => {
+	const hit = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1].trim() === selector);
+	return hit ? hit[2] : null;
+};
+const decl = (body, prop) => new RegExp(`(?:^|;)\\s*${esc(prop)}\\s*:\\s*([^;]+)`).exec(body ?? "")?.[1]?.trim() ?? null;
+const panelBody = ruleOf(".dsb_panel");
+for (const [prop, want] of [["max-height", "100%"], ["overflow-y", "auto"], ["overscroll-behavior", "contain"]]) {
+	const got = decl(panelBody, prop);
+	if (got !== want) errors.push(`R3 .dsb_panel 缺 ${prop}: ${want}（面板自己滚动；宿主容器 overflow:hidden）${got ? `，实际 "${got}"` : ""}`);
+}
+const controlsBody = ruleOf(".dsb_galleryControls");
+if (decl(controlsBody, "position") !== "sticky" || decl(controlsBody, "top") !== "0" || decl(controlsBody, "z-index") === null || decl(controlsBody, "background") === null) {
+	errors.push("R3 .dsb_galleryControls 须吸顶：position: sticky + top: 0 + z-index + background（翻卡片时仍可改筛选）");
+}
+if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约（面板自滚动 + 不外泄 + 图库控件吸顶）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);

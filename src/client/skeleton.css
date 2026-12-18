@@ -127,7 +127,21 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
 }
 
 /* ---- 皮肤面板（main 栏整页）---- */
+/* 面板自己滚动（2026-12-18 用户反馈：加载远端皮肤后不能向下滚动）。宿主给面板页的
+ * 容器不提供滚动——中间列是 overflow:hidden，祖先链里没有任何一层能滚；内容一旦高过
+ * 视口，多出来的部分就被裁掉，滚轮和滚动条都到不了。所以面板以视口高为上限、溢出时
+ * 在自己内部滚动；overscroll-behavior 让滚到头后的滚轮不外泄到外层。
+ * 取 max-height 而不是 height：父容器高度不确定时它退化成 none（面板照常撑开），
+ * 不会把面板压成 0 高。scroll-padding 给吸顶的筛选栏让位（滚动定位 / 聚焦时不被盖住）。
+ * 守卫：verify-skeleton R3。 */
 .dsb_panel {
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-scrollbar-bg-l2) transparent;
+  scroll-padding-block: 64px;
   padding: 24px 28px;
   max-width: 720px;
   color: var(--dsw-alias-label-primary);
@@ -330,12 +344,38 @@ html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
 }
+/* 吸顶筛选栏：往下翻几十张卡片时，排序 / 搜索 / 进度仍在手边。只在本区块内吸顶
+ * （受 .dsb_gallery 的盒子约束），滚过图库区就随内容走。底色 + 模糊用来盖住从
+ * 下面滚过的卡片。 */
 .dsb_galleryControls {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 10px 0 12px;
+  margin: 0 0 12px;
+  padding: 10px 0;
   flex-wrap: wrap;
+  background: var(--dsw-alias-bg-layer-2);
+  backdrop-filter: blur(20px) saturate(1.1);
+  border-radius: var(--dsw-radius-md, 10px);
+}
+.dsb_galleryCount {
+  margin-left: auto;
+  white-space: nowrap;
+}
+/* 列表尾部：自动加载的哨兵 + 按钮兜底。哨兵仅 1px 高，滚到它附近（见 55-gallery.js
+ * 的 rootMargin）就取下一页；没有 IntersectionObserver 时只剩按钮。 */
+.dsb_galleryMore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 4px;
+}
+.dsb_gallerySentinel {
+  height: 1px;
 }
 .dsb_gallerySort {
   min-width: 96px;
