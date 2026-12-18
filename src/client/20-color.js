@@ -1,6 +1,7 @@
 /*
  * 20-color.js — 颜色工具与调色板推导（纯函数）。
- * 职责：hex/hsl/亮度换算；上游 derivePalettes 移植；deriveTokens；withSidebarFill。
+ * 职责：颜色字符串解析（parseColorToRgb：hex / hsl → rgb）；hex/hsl/亮度换算；
+ *   上游 derivePalettes 移植；deriveTokens；withSidebarFill。
  * 不引用：DOM、网络、ctx；不持有状态。
  */
 /* ---------- 小工具 ---------- */
@@ -18,6 +19,44 @@ function hexToRgbArr(hex) {
 	const n = parseInt(m[1], 16);
 	return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+
+/**
+ * 颜色字符串 → [r,g,b] 整数；无法解析返回 null，任何输入都不抛。
+ * 接受 "#rrggbb" / "rrggbb"，以及 "hsl(H S% L%)"（空格与逗号两种语法；H 可带
+ * deg 后缀；hsla 前缀与结尾的 "/ <alpha>" 或 ", <alpha>" 容忍并忽略）。
+ * 回归背景（2026-12-18 确认；已发布的 0.4.0 仍存在）：真实皮肤清单
+ * ~/.dsh/dream-skins/<id>/skin.json 的 text/muted/accent 是 hsl() 字符串，而
+ * derivePalettes 此前只经 hexToRgbArr（只认 #rrggbb）解析 → null 进 rgbToHsl
+ * 数组解构抛 "object null is not iterable"（调用栈 rgbToHsl → derivePalettes →
+ * themeDefOf → sync）→ 皮肤上不了妆；themeDefOf 又在面板渲染路径被调用 →
+ * 面板整块白屏。
+ */
+function parseColorToRgb(input) {
+	if (typeof input !== "string") return null;
+	const str = input.trim();
+	const hex = hexToRgbArr(str);
+	if (hex) return hex;
+	const m = /^hsla?\(\s*([+-]?[\d.]+)(?:deg)?\s*(?:,|\s)\s*([+-]?[\d.]+)%\s*(?:,|\s)\s*([+-]?[\d.]+)%\s*(?:\s*(?:\/|,)\s*[\d.]+%?\s*)?\)$/i.exec(str);
+	if (!m) return null;
+	const h = Number(m[1]);
+	const s = clamp01(Number(m[2]) / 100);
+	const l = clamp01(Number(m[3]) / 100);
+	if (!Number.isFinite(h) || !Number.isFinite(s) || !Number.isFinite(l)) return null;
+	const [r, g, b] = hslToRgbArr([h, s, l]);
+	return [Math.round(r), Math.round(g), Math.round(b)];
+}
+
+/**
+ * 源色若要透传进 CSS，用哪个字符串：原写法本身是合法 CSS 颜色（#hex / hsl()）
+ * 时原样使用；parseColorToRgb 另接受不带 # 的 hex（"352970"），那不是合法 CSS，
+ * 这里补回 # 并规范为小写六位。解析失败（rgb 为 null）不透传，返回 null。
+ */
+const cssColorOf = (raw, rgb) => {
+	if (!rgb) return null;
+	const str = String(raw).trim();
+	if (/^(#|hsla?\()/i.test(str)) return str;
+	return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+};
 
 /** [r,g,b] → [h(0-360), s(0-1), l(0-1)]。 */
 function rgbToHsl([r, g, b]) {
@@ -78,7 +117,11 @@ function hslTripletFromString(hslStr) {
  */
 function derivePalettes(srcColors, baseRgb) {
 	const [h, s] = rgbToHsl(baseRgb);
-	const accentSrc = srcColors?.accent ? rgbToHsl(hexToRgbArr(srcColors.accent)) : null;
+	// 源色一律经 parseColorToRgb（hex 与 hsl 都认）；解析失败 = 该颜色缺席，
+	// 走下方既有的派生兜底，与字段不存在时行为一致（2026-12-18 回归：0.4.0
+	// 只认 hex，hsl 清单在此抛 "object null is not iterable" → 面板白屏）
+	const accentRgb = parseColorToRgb(srcColors?.accent);
+	const accentSrc = accentRgb ? rgbToHsl(accentRgb) : null;
 	const aHue = accentSrc?.[0] ?? h;
 	const aSat = clamp01((accentSrc?.[1] ?? s) * 0.9 + 0.15);
 
@@ -86,9 +129,16 @@ function derivePalettes(srcColors, baseRgb) {
 	// 源文字色只给亮度合格的外壳用（鲸鱼娘 #352970/#030303 进暗壳会不可读）
 	const srcText = srcColors?.text;
 	const srcMuted = srcColors?.muted;
-	const darkFg = srcText && relLum(hexToRgbArr(srcText)) >= 0.5 ? srcText : hslCss([h, sat(0.25), 0.9]);
-	const darkFgSubtle = srcMuted && relLum(hexToRgbArr(srcMuted)) >= 0.45 ? srcMuted : hslCss([h, sat(0.2), 0.72]);
-	const lightFg = srcText && relLum(hexToRgbArr(srcText)) <= 0.62 ? srcText : hslCss([h, sat(0.2), 0.14]);
+	const srcTextRgb = parseColorToRgb(srcText);
+	const srcMutedRgb = parseColorToRgb(srcMuted);
+	// 透传的是「解析成功」的源色，但只有本身即合法 CSS 的写法才原样使用：
+	// parseColorToRgb 另接受不带 # 的 hex（"352970"），原样写进 CSS 是非法值
+	// → 文字颜色失效；这种情况补回 # 并规范为小写六位（守卫：verify-color）
+	const srcTextCss = cssColorOf(srcText, srcTextRgb);
+	const srcMutedCss = cssColorOf(srcMuted, srcMutedRgb);
+	const darkFg = srcTextCss && relLum(srcTextRgb) >= 0.5 ? srcTextCss : hslCss([h, sat(0.25), 0.9]);
+	const darkFgSubtle = srcMutedCss && relLum(srcMutedRgb) >= 0.45 ? srcMutedCss : hslCss([h, sat(0.2), 0.72]);
+	const lightFg = srcTextCss && relLum(srcTextRgb) <= 0.62 ? srcTextCss : hslCss([h, sat(0.2), 0.14]);
 
 	const borderHue = aHue;
 	return {
@@ -147,4 +197,3 @@ function deriveTokens(colors, baseRgb) {
 		"--dsw-alias-scrollbar-hover-l1": { light: p.light.scrollbarHover, dark: p.dark.scrollbarHover },
 	};
 }
-

@@ -60,7 +60,9 @@ function createSkinEngine(ctx, io) {
 		const m = imported.get(id);
 		if (m !== undefined) {
 		// 双壳 scrim 底色 = 上游 baseTone（暗壳 H S×0.6 5%、浅壳 H S×0.3 94%）
-		const baseRgb = hexToRgbArr(m.colors?.background ?? "#0d0d0e") ?? [13, 13, 14];
+		// 背景色经 parseColorToRgb（hex 与 hsl 都认；2026-12-18 回归修正：0.4.0
+		// 只认 hex，hsl 背景被静默换成默认底色）；解析失败仍回退 [13, 13, 14]
+		const baseRgb = parseColorToRgb(m.colors?.background ?? "#0d0d0e") ?? [13, 13, 14];
 		const p = derivePalettes(m.colors ?? {}, baseRgb);
 		return {
 			id,
