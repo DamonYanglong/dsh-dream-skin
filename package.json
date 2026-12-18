@@ -1,6 +1,6 @@
 {
   "name": "dsh-dream-skin-gallery",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Background-image skin plugin for the DeepSeek Harness web GUI: asset-pipeline backgrounds + ctx.theme override-layer token rebinding + scrim stylesheet, with ZIP import and a DreamSkin.cc gallery browser.",
   "license": "MIT",
   "type": "module",
