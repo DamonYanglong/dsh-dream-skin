@@ -17,7 +17,7 @@
 | `[data-conversation-scroll]` | 对话页判据（ui-chat 会话滚动容器的标记） | CSS：`src/client/skeleton.css` 中 `.dsb_scrim` 的首页 / 对话页两条规则。注意：画布改为 body 背景三层之后，JS 已不再创建 `.dsb_scrim` 元素，这两条规则当前是否还有匹配元素**待核对**。现行仍使用该判据的是 `scripts/shot.mjs` 的页面探针 | 若两条规则确已无匹配元素，则无用户可见影响；`shot.mjs` 探针的 `conversation` 恒为 false |
 | `[data-slot="<key>"]` | 宿主渲染器为具名槽输出的锚点元素：`data-slot` 标记槽的位置，`data-plugin` 标出内容提供方 | 本插件只用它的具体实例（下面各行） | 下面各行的锚点全部失配 |
 | `[data-slot="sidebar"]` | 左栏槽位锚点 | CSS：`src/client/skeleton.css` 的侧栏毛玻璃规则 `[data-slot="sidebar"] > div:first-child` | 侧栏毛玻璃不生效 |
-| `main` 槽所在的面板容器（不提供滚动） | 皮肤面板挂在 `main` 槽里；宿主不替面板页滚动（中间列 `overflow: hidden`），所以面板必须自己限高、自己滚动 | CSS：`src/client/skeleton.css` 的 `.dsb_panel`；守卫：`scripts/verify-skeleton.mjs` 的 R3 | 若宿主日后改为给面板页提供滚动容器，面板会出现双滚动条（可滚动但多一条），届时应改为复用宿主容器 |
+| `main` 槽所在的面板容器（不提供滚动） | 皮肤面板挂在 `main` 槽里；宿主不替面板页滚动（中间列 `overflow: hidden`），所以面板必须自己限高、自己滚动 | CSS：`src/client/skeleton.css` 的 `.dsb_panel`（滚动容器）、`.dsb_tabs` 与 `.dsb_galleryControls`（两级吸顶）；守卫：`scripts/verify-skeleton.mjs` 的 R3 | 若宿主日后改为给面板页提供滚动容器，面板会出现双滚动条（可滚动但多一条），届时应改为复用宿主容器 |
 | `div:has(> [data-slot="sidebar"])` | 左栏整列锚点（槽出口的父元素）。本分支的左栏小字可读性规则（R2）在它上面重设二级 / 三级 / 说明文字 token | CSS：`src/client/skeleton.css` 的左栏小字可读性规则；守卫：`scripts/verify-skeleton.mjs` 的 R2 | 浅色壳下左栏的时间标签等小字回到 1.1:1，几乎看不见 |
 | `div:has(> [data-slot="rightbar"])` | 右栏整列锚点（本分支新增）：在右栏列上把四个材质 token 恢复为官方浅色值。右栏列是 `#root` 的后代，在它上面直接声明即可覆盖从 `#root` 继承来的半透明值 | CSS：`src/client/skeleton.css` 的右栏材质恢复规则；守卫：`scripts/verify-skeleton.mjs` 的 R1 | 浅色壳下右栏内容重新垫在背景图上看不清。R1 只检查规则文本在场，查不出宿主改了锚点 |
 | `[data-sidebar-right-panel]` | 宿主右侧栏面板元素的标记（ui-sidebar-right 的面板节点）。**仅排查与端到端测试脚本用它定位面板**，插件代码不依赖 | 无（仓库内未引用，2026-12-18 检索） | 无 |
