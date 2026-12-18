@@ -4,6 +4,7 @@
  *
  * [V1] 违规输出 `[V1] verify-skeleton: <detail>` 并 exit 1；全绿输出 PASS 行。
  * 守卫对象：src/client/skeleton.css（源）——产物由 build 注入，源即真源。
+ * R1（右栏阅读面恢复官方材质）与上述诸条同属「规则在位 + 门控正确」的结构判据。
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -51,6 +52,25 @@ const firstSel = firstRule ? firstRule[1].replace(/\/\*[\s\S]*?\*\//g, "").trim(
 const EXPECTED_FIRST = "html[data-dsb-on] body";
 if (!firstSel.includes(EXPECTED_FIRST)) errors.push(`首条规则选择器异常: 期望含 "${EXPECTED_FIRST}"，实际 "${firstSel.slice(0, 40)}"`);
 else pass(`首条规则锚点 (${EXPECTED_FIRST})`);
+
+// ── R1：右栏阅读面恢复官方材质（2026-12-18 用户反馈：浅色壳下右栏的文件内容
+// 垫在背景图上看不清）。皮肤把 #root 内的 bg-base / bg-layer-* 改成半透明，右栏
+// 也在 #root 内。锚点 = 右栏整列 div:has(> [data-slot="rightbar"])（槽出口的父元素；
+// 左侧栏规则同样以槽出口定位：[data-slot="sidebar"] > div:first-child）；四个材质
+// token 必须回到官方浅色壳
+// 原值，且只许挂在浅色壳门控下——深色壳刻意不动。──
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const RIGHT_COL = 'div:has(> [data-slot="rightbar"])';
+const LIGHT_GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
+const OFFICIAL_LIGHT = "var(--dsw-static-neutral-bluish-00)";
+const MATERIAL_TOKENS = ["--dsw-alias-bg-base", "--dsw-alias-bg-layer-1", "--dsw-alias-bg-layer-2", "--dsw-alias-bg-layer-3"];
+const rightRules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+	.filter((m) => m[1].includes('[data-slot="rightbar"]'));
+const restored = rightRules.find((m) => MATERIAL_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*${esc(OFFICIAL_LIGHT)}`).test(m[2])));
+if (!restored) errors.push(`R1 右栏官方材质规则缺失：需 ${LIGHT_GATE} ${RIGHT_COL} 内把 ${MATERIAL_TOKENS.join(" / ")} 置为 ${OFFICIAL_LIGHT}`);
+const ungated = rightRules.filter((m) => !m[1].includes(LIGHT_GATE));
+if (ungated.length > 0) errors.push(`R1 右栏材质规则必须只在浅色壳生效（深色壳不动），发现未加浅色壳门控的选择器: ${ungated[0][1].trim().slice(0, 80)}`);
+if (!errors.some((e) => e.startsWith("R1"))) pass("R1 右栏阅读面恢复官方材质（浅色壳门控 + 四个材质 token）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);

@@ -63,6 +63,20 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
   --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
 }
 
+/* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*
+ * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在
+ * #root 内，内容直接垫在背景图上、看不清（用户反馈 2026-12-18）。锚定右栏整列
+ * （槽出口 [data-slot="rightbar"] 的父元素；与下方左侧栏规则一样以槽出口定位），
+ * 把四个材质 token 恢复
+ * 为官方浅色壳原值。规则落在 #root 的后代上，按继承关系生效，与构建期追加的
+ * #root 材质规则的书写顺序无关。深色壳刻意不动；守卫：verify-skeleton R1。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="rightbar"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+}
+
 /* 首页：hero scrim，左重右透 */
 html[data-dsb-on] .dsb_scrim:not(:has([data-conversation-scroll])) {
   background-image: linear-gradient(90deg, var(--dsb-hero-1) 0%, var(--dsb-hero-2) 50%, var(--dsb-hero-3) 84%, transparent 100%);
