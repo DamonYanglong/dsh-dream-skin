@@ -4,7 +4,8 @@
  *
  * [V1] 违规输出 `[V1] verify-skeleton: <detail>` 并 exit 1；全绿输出 PASS 行。
  * 守卫对象：src/client/skeleton.css（源）——产物由 build 注入，源即真源。
- * R1（右栏阅读面恢复官方材质）与上述诸条同属「规则在位 + 门控正确」的结构判据。
+ * R1（右栏阅读面恢复官方材质）、R2（左栏小字可读性）与上述诸条同属「规则在位 +
+ * 门控正确」的结构判据。
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -71,6 +72,22 @@ if (!restored) errors.push(`R1 右栏官方材质规则缺失：需 ${LIGHT_GATE
 const ungated = rightRules.filter((m) => !m[1].includes(LIGHT_GATE));
 if (ungated.length > 0) errors.push(`R1 右栏材质规则必须只在浅色壳生效（深色壳不动），发现未加浅色壳门控的选择器: ${ungated[0][1].trim().slice(0, 80)}`);
 if (!errors.some((e) => e.startsWith("R1"))) pass("R1 右栏阅读面恢复官方材质（浅色壳门控 + 四个材质 token）");
+
+// ── R2：左栏小字可读性（2026-12-18 用户反馈：浅色壳下左栏每个会话右侧的时间标签看不清）。
+// 浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝；按浅底推导的二 / 三级文字是中灰，
+// 10px 的时间标签对比度仅 1.1:1。规则在左栏列（槽出口的父元素）上把二 / 三级 / 说明文字
+// 改为「主题暗调混白」：暗调即纱的本色，纱越深对比度越高；三档都必须基于
+// rgb(var(--dsb-d-rgb))（随皮肤变色，不写死灰），且只许挂在浅色壳门控下——深色壳的
+// 文字是浅色、本就清晰，不动。──
+const LEFT_COL = 'div:has(> [data-slot="sidebar"])';
+const LEFT_TEXT_TOKENS = ["--dsw-alias-label-secondary", "--dsw-alias-label-tertiary", "--dsw-alias-label-caption"];
+const leftRules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+	.filter((m) => m[1].includes('[data-slot="sidebar"]') && m[1].includes(":has(>"));
+const leftTextRestored = leftRules.find((m) => LEFT_TEXT_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*color-mix\\(in srgb,\\s*rgb\\(var\\(--dsb-d-rgb\\)\\)\\s*\\d+%,\\s*white\\)`).test(m[2])));
+if (!leftTextRestored) errors.push(`R2 左栏小字可读性规则缺失：需 ${LIGHT_GATE} ${LEFT_COL} 内把 ${LEFT_TEXT_TOKENS.join(" / ")} 置为 color-mix(in srgb, rgb(var(--dsb-d-rgb)) N%, white)`);
+const leftUngated = leftRules.filter((m) => !m[1].includes(LIGHT_GATE));
+if (leftUngated.length > 0) errors.push(`R2 左栏文字规则必须只在浅色壳生效（深色壳文字为浅色、本就清晰），发现未加浅色壳门控的选择器: ${leftUngated[0][1].trim().slice(0, 80)}`);
+if (!errors.some((e) => e.startsWith("R2"))) pass("R2 左栏小字可读性（浅色壳门控 + 三档文字基于主题暗调）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);
