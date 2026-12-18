@@ -18,7 +18,7 @@ themes/<id>/{theme.json, dsw.json, image}
 
 ## verify 族（`npm run verify`）
 
-一条命令串联：build → verify-skeleton（注释平衡/var 陷阱/透明守卫）→ verify-inline（body 背景锚点/html 兜底成对）→ verify-bundle（require 白名单/ModuleLoader 契约）→ verify-routes（ROUTE-INDEX 再生 diff 零）→ verify-structure（模块纪律）→ verify-package（npm-pack 白名单/exports/分发物）→ smoke-test。
+一条命令串联：build → verify-skeleton（注释平衡/var 陷阱/透明守卫/右栏材质规则 R1）→ verify-inline（body 背景锚点/html 兜底成对）→ verify-bundle（require 白名单/ModuleLoader 契约）→ verify-routes（ROUTE-INDEX 再生 diff 零）→ verify-structure（模块纪律）→ verify-package（npm-pack 白名单/exports/分发物）→ verify-color（颜色解析与调色板推导的表驱动验证，[V8]）→ smoke-test。
 
 ## verify-visual.mjs（需本机 GUI）
 

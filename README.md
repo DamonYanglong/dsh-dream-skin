@@ -48,7 +48,7 @@ volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
 
 ```bash
 npm run build     # lib/{index.js,client.js,assets/}
-npm run verify    # 构建 + 7 守卫 + 冒烟（一条命令全检）
+npm run verify    # 构建 + 8 守卫 + 冒烟（一条命令全检）
 npm run routes    # 重新生成 docs/ROUTE-INDEX.md（新增路由后必跑）
 
 # 真机（宿主已安装本插件；端口见 GUI URL）
@@ -70,6 +70,8 @@ node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E �
 | [docs/capabilities.md](docs/capabilities.md) | DSH 插件能力调研（证据链 + 出处） |
 | [docs/token-map.md](docs/token-map.md) | 114 个 `--dsw-alias-*` token 清单与映射处置 |
 | [docs/ROUTE-INDEX.md](docs/ROUTE-INDEX.md) | 宿主 HTTP 路由表（生成物，禁止手编） |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 故障排查：症状 → 原因 → 处理，附维护者判据 |
+| [docs/INTERFACES.md](docs/INTERFACES.md) | 依赖的宿主接口清单（锚点 / token / 设置通道 / 槽）与升级核对方法 |
 
 ## 里程碑
 

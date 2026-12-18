@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.1（未发布）
+- **修复：导入皮肤含 `hsl()` 颜色时无法上妆、皮肤面板白屏**。0.4.0 的客户端只按 `#rrggbb` 解析清单里的
+  accent / text / muted，遇到 `hsl()` 字符串时对空值做数组解构，抛 `object null is not iterable`
+  （调用栈 `rgbToHsl → derivePalettes → themeDefOf → sync`）：皮肤上不了妆；该函数又在面板的渲染路径上，
+  所以选中这类皮肤后打开面板，主区域整块白屏，且因选择已持久化而反复触发。0.4.0 的颜色归一
+  （`colorToHex`）只覆盖 DreamSkin.cc 图库导入，ZIP / 文件夹导入和磁盘上已有的皮肤不受保护。
+  修复：新增 `parseColorToRgb`（`#rrggbb` 与 `hsl()`，容忍 `deg`、逗号语法与 alpha 尾缀），四个颜色入口
+  统一走它；解析不了按「该颜色缺席」走派生兜底，不再抛异常。透传进 CSS 的值规范为合法颜色
+  （不带 `#` 的 hex 补回 `#`）。已落盘的皮肤无需重新导入。详见 [M3-DESIGN §13](docs/M3-DESIGN.md)。
+- **修复：浅色外观下右侧栏内容看不清**。皮肤把 `#root` 内的材质 token 改成半透明，右栏（文件预览、终端，
+  以及经 `sidebar.right.*` 槽挂进来的页签）也在 `#root` 内，内容直接垫在背景图上。现在浅色壳下右栏整列的
+  `--dsw-alias-bg-base` / `bg-layer-1/2/3` 恢复为官方原值；左侧栏、对话区与深色壳不变。
+- **守卫**：新增 `scripts/verify-color.mjs`（[V8]）并接入 `npm run verify`，对颜色解析与调色板推导做
+  表驱动验证（合法 / 畸形 / 随机输入零异常、解析失败等价于字段缺席、透传值的 CSS 合法性）；
+  `verify-skeleton` 新增 R1（右栏材质规则在位，且只在浅色壳生效）；冒烟桩的皮肤清单改为与生产一致的
+  `hsl()` 格式——旧的 hex 桩掩盖了上面的崩溃。
+- **文档**：新增[故障排查](docs/TROUBLESHOOTING.md)与[宿主接口清单](docs/INTERFACES.md)。
+
 ## 0.4.0 (2026-12-17) — 发布名 `dsh-dream-skin-gallery`，npm 已发布 https://www.npmjs.com/package/dsh-dream-skin-gallery/v/0.4.0
 - **改名**：npm 名 `dsh-dream-skin` 已被另一换肤插件占用（lllaaa，v12.16.0），发布名改为
   `dsh-dream-skin-gallery`；Loader 条目 id / 设置命名空间 / HTTP 路由（`/api/dsh-dream-skin-gallery/*`）/
