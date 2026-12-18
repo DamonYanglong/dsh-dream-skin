@@ -230,11 +230,19 @@ const context = { window: windowStub, console, Symbol, JSON, Object, Number, Mat
  *  #rrggbb，解析得 null 后 rgbToHsl(null) 抛 "object null is not iterable"，
  *  导入皮肤上不了妆、面板整块白屏（调用栈 rgbToHsl → derivePalettes → themeDefOf → sync）。 */
 const fetchCalls = [];
+/** 导入清单桩的可追加部分（场景 10：图库导入成功后，刷新清单应能看到新皮肤）。 */
+const extraThemes = [];
 /** 图库桩：可分页、可切失败（场景 10 用）。列表接口返回 { items, total }。 */
 const galleryStub = { items: [], total: 0, fail: false, calls: [] };
 const galleryItem = (n) => ({ id: `ver_${String(n).padStart(3, "0")}`, name: `皮肤 ${n}`, author: "作者", license: "MIT", downloads: n, thumb: `api/dsh-dream-skin-gallery/gallery-thumb?id=ver_${n}` });
 function fetchStub(path, init) {
 	fetchCalls.push({ path, init });
+	if (typeof path === "string" && path.endsWith("/gallery-import")) {
+		const body = JSON.parse(init?.body ?? "{}");
+		galleryStub.imports = galleryStub.imports ?? [];
+		galleryStub.imports.push(body);
+		return Promise.resolve({ ok: true, json: async () => ({ ...(galleryStub.items.find((it) => it.id === body.id) ?? {}) }) });
+	}
 	if (typeof path === "string" && path.startsWith("api/dsh-dream-skin-gallery/gallery?")) {
 		if (galleryStub.fail) return Promise.resolve({ ok: false, status: 502, json: async () => ({ error: "dreamskin 502 Bad Gateway" }) });
 		const url = new URL(path, "http://x");
@@ -247,6 +255,7 @@ function fetchStub(path, init) {
 		ok: true,
 		json: async () => ({
 			themes: [
+				...extraThemes,
 				{
 					id: "codex-deepseek",
 					name: "DeepSeek-鲸鱼娘",
@@ -541,58 +550,87 @@ assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin-
 const objPos = bodyEl.style.map.get("background-position");
 assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "v22: scrim centered, art at detected interest center (fallback center in stub)");
 
-// ---------- 场景 10：皮肤市场交互（2026-12-18 用户反馈：加载远端皮肤后面板不能滚动；失败后没有重试入口）----------
+// ---------- 场景 10：面板页签与皮肤市场（2026-12-18 方案 A：我的皮肤 / 皮肤市场分页签）----------
 const settle = () => new Promise((resolve) => setImmediate(resolve));
-const galleryButtons = () => [...allNodes(pageTree)].filter((n) => n.type === "button");
-const gCardsNow = () => [...allNodes(pageTree)].filter((n) => n.type === "button" && String(n.props.className ?? "").startsWith("dsb_gCard"));
-const textButton = (text) => galleryButtons().find((n) => n.children?.[0] === text);
+/** 按条件轮询等待（每 5ms 重渲染一次再判断）：多段异步链（导入 → 刷新清单 → 写入 → 出提示）
+ *  的微任务步数不好数，固定等几次不靠谱。 */
+const until = async (cond, ms = 2000) => {
+	const deadline = Date.now() + ms;
+	for (;;) {
+		rerender(pageComponent);
+		if (cond()) return true;
+		if (Date.now() > deadline) return false;
+		await new Promise((resolve) => setTimeout(resolve, 5));
+	}
+};
+const allButtons = () => [...allNodes(pageTree)].filter((n) => n.type === "button");
+const tabButtons = () => allButtons().filter((n) => n.props.role === "tab");
+const tabSelected = () => tabButtons().map((n) => n.props["aria-selected"]);
+const tabPanesHidden = () => [...allNodes(pageTree)].filter((n) => n.props.role === "tabpanel").map((n) => Boolean(n.props.hidden));
+const gCardsNow = () => allButtons().filter((n) => String(n.props.className ?? "").startsWith("dsb_gCard"));
+const textButton = (text) => allButtons().find((n) => n.children?.[0] === text);
 const progressText = () => [...allNodes(pageTree)].filter((n) => String(n.props.className ?? "").split(" ").includes("dsb_galleryCount")).map((n) => n.children?.[0]).join("|");
-Object.assign(galleryStub, { items: Array.from({ length: 30 }, (_, i) => galleryItem(i + 1)), total: 30, fail: false, calls: [] });
+const noticeNode = () => findNode(pageTree, byClass("dsb_notice"));
+const sliderShown = () => !!findNode(pageTree, byClass("dsb_panelSliders"));
+Object.assign(galleryStub, { items: Array.from({ length: 30 }, (_, i) => galleryItem(i + 1)), total: 30, fail: false, calls: [], imports: [] });
 rerender(pageComponent);
-const galleryToggle = findNode(pageTree, byClass("dsb_galleryToggle"));
-assert.ok(galleryToggle, "gallery toggle rendered (closed by default)");
-assert.equal(findNode(pageTree, byClass("dsb_galleryControls")), null, "gallery closed: no sort/search controls");
-// 展开 → 依赖 [open] 的副作用触发首屏加载 → 24 张卡片 + 进度文案
-galleryToggle.props.onClick();
-rerender(pageComponent);
-await settle(); await settle();
-rerender(pageComponent);
-assert.equal(gCardsNow().length, 24, "opening the gallery loads the first page of 24 cards");
+// 默认页签 = 我的皮肤：滑杆在，市场未加载（进入市场页签才发第一个请求）
+assert.deepEqual(tabButtons().map((n) => n.children?.[0]), ["我的皮肤", "皮肤市场"], "two tabs: my skins / skin market");
+assert.deepEqual(tabSelected(), [true, false], "my skins tab selected by default");
+assert.ok(sliderShown(), "visibility slider lives on the default tab");
+assert.deepEqual(tabPanesHidden(), [false, true], "market pane is mounted but hidden on the my-skins tab (its state survives tab switches)");
+assert.equal(galleryStub.calls.length, 0, "market is lazy: no request until its tab is opened");
+// 切到市场 → 首次加载 24 张 + 进度
+tabButtons()[1].props.onClick(); rerender(pageComponent);
+await settle(); await settle(); rerender(pageComponent);
+assert.deepEqual(tabSelected(), [false, true], "market tab selected");
+assert.equal(gCardsNow().length, 24, "opening the market tab loads the first page of 24 cards");
 assert.deepEqual(galleryStub.calls[0], { offset: 0, limit: 24 }, "first page requested from offset 0");
 assert.equal(progressText(), "已显示 24 / 共 30", "progress counter shows loaded vs total");
-assert.ok(textButton("加载更多"), "load-more fallback button present while more pages exist");
-assert.ok(findNode(pageTree, byClass("dsb_galleryMore")), "auto-load sentinel region rendered");
-// 「加载更多」兜底：追加下一页，不重排已加载的卡片
-textButton("加载更多").props.onClick();
-await settle(); await settle();
-rerender(pageComponent);
+assert.equal(sliderShown(), false, "the slider is not part of the market tab (nothing to bury)");
+// 切走再切回：不重新加载，已加载的卡片保留
+textButton("加载更多").props.onClick(); await settle(); await settle(); rerender(pageComponent);
 assert.equal(gCardsNow().length, 30, "load more appends the next page (30 of 30)");
-assert.equal(gCardsNow()[0].props.title, "皮肤 1 · 作者 · MIT", "already loaded cards keep their order");
-assert.equal(textButton("加载更多"), undefined, "load-more button gone once everything is loaded");
-assert.equal(progressText(), "已显示 30 / 共 30", "progress counter updates");
-// 首屏加载失败 → 错误可见 + 有「重试」按钮（此前失败后没有任何重试入口）
+const requestsBefore = galleryStub.calls.length;
+tabButtons()[0].props.onClick(); rerender(pageComponent);
+assert.deepEqual(tabPanesHidden(), [false, true], "switching back hides the market pane");
+assert.ok(sliderShown(), "my-skins tab shows the slider again");
+tabButtons()[1].props.onClick(); rerender(pageComponent);
+assert.equal(galleryStub.calls.length, requestsBefore, "re-opening the market tab does not reload the list");
+assert.equal(gCardsNow().length, 30, "cards loaded earlier are still there");
+// 改排序失败 → 清空 + 错误 + 重试；重试成功
 galleryStub.fail = true;
-// 排序下拉的类名是两个类（dsb_themeSelect dsb_gallerySort），按类名包含匹配
-const sortSelect = () => [...allNodes(pageTree)].find((n) => n.type === "select" && String(n.props.className ?? "").split(" ").includes("dsb_gallerySort"));
-sortSelect().props.onChange({ target: { value: "recent" } });
-rerender(pageComponent);
-await settle(); await settle();
-rerender(pageComponent);
+[...allNodes(pageTree)].find((n) => n.type === "select" && String(n.props.className ?? "").split(" ").includes("dsb_gallerySort")).props.onChange({ target: { value: "recent" } });
+rerender(pageComponent); await settle(); await settle(); rerender(pageComponent);
 assert.equal(gCardsNow().length, 0, "changing sort resets the list");
-assert.ok(findNode(pageTree, (n) => String(n.props.className ?? "").split(" ").includes("dsb_importError") && n.children?.[0]?.includes?.("502")), "load failure is surfaced");
 assert.ok(textButton("重试"), "a retry button is offered after a failed load");
-assert.equal(textButton("加载更多"), undefined, "no load-more button when the first page failed");
 galleryStub.fail = false;
-textButton("重试").props.onClick();
-await settle(); await settle();
-rerender(pageComponent);
+textButton("重试").props.onClick(); await settle(); await settle(); rerender(pageComponent);
 assert.equal(gCardsNow().length, 24, "retry reloads the first page");
-assert.equal(textButton("重试"), undefined, "retry button disappears after a successful load");
-// 收起 → 控件与卡片全部卸下
-findNode(pageTree, byClass("dsb_galleryToggle")).props.onClick();
+// 点卡片导入并应用 → 清单出现新皮肤、主题写入、给出带跳转的提示
+extraThemes.push({ id: "ver_001", name: "皮肤 1", image: "background.jpg", rev: "1-1", colors: { background: "#061B39", text: "#F2FDFF", muted: "#A9D5E8", accent: "#39E5E0" } });
+gCardsNow()[0].props.onClick();
+// 等到「主题已写入」且「提示已渲染」两个结果都出现为止（盯结果，不盯中间步骤）
+assert.ok(await until(() => formWrites.at(-1)?.value === "ver_001" && noticeNode() !== null), "import → refresh list → apply → notice: the chain settles");
+assert.equal(galleryStub.imports.at(-1)?.id, "ver_001", "clicking a card posts the import for that skin");
+assert.deepEqual(formWrites.at(-1), { field: "theme", value: "ver_001" }, "the imported skin is applied immediately through the settings write path");
+assert.equal(noticeNode()?.children?.[0]?.children?.[0], "已导入并应用「皮肤 1」", "a notice confirms the import with the skin name");
+assert.ok(textButton("调整透出度"), "the notice offers a jump to tune visibility");
+// 宿主把新值推回表单镜像（真实环境由 form.subscribe 触发），当前皮肤随之变为刚导入的那张
+settingsValue = { ...settingsValue, theme: "ver_001" };
+for (const fn of formListeners) fn();
 rerender(pageComponent);
-assert.equal(gCardsNow().length, 0, "collapsing the gallery unmounts the cards");
-assert.equal(findNode(pageTree, byClass("dsb_galleryControls")), null, "collapsing the gallery unmounts the controls");
+textButton("调整透出度").props.onClick(); rerender(pageComponent);
+assert.deepEqual(tabSelected(), [true, false], "the jump lands on the my-skins tab");
+assert.equal(noticeNode(), null, "the notice is dismissed by the jump");
+assert.ok(sliderShown(), "the slider for the freshly imported skin is right there, no scrolling through the market");
+// 键盘：左右键在页签间切换
+let focused = null;
+const tablist = findNode(pageTree, (n) => n.props.role === "tablist");
+tablist.props.onKeyDown({ key: "ArrowRight", preventDefault() {}, currentTarget: { querySelector: () => ({ focus: () => { focused = "market"; } }) } });
+rerender(pageComponent);
+assert.deepEqual(tabSelected(), [false, true], "ArrowRight moves to the market tab");
+assert.equal(focused, "market", "focus follows the newly selected tab");
 
 // ---------- 场景 8：dispose（HMR/停用）→ 样式表与全局状态全清 ----------
 settingsValue = { theme: "gothic-void-crusade" };

@@ -89,26 +89,48 @@ const leftUngated = leftRules.filter((m) => !m[1].includes(LIGHT_GATE));
 if (leftUngated.length > 0) errors.push(`R2 左栏文字规则必须只在浅色壳生效（深色壳文字为浅色、本就清晰），发现未加浅色壳门控的选择器: ${leftUngated[0][1].trim().slice(0, 80)}`);
 if (!errors.some((e) => e.startsWith("R2"))) pass("R2 左栏小字可读性（浅色壳门控 + 三档文字基于主题暗调）");
 
-// ── R3：面板滚动契约（2026-12-18 用户反馈：皮肤面板加载远端皮肤后不能向下滚动）。
-// 宿主给面板页的容器不提供滚动（中间列是 overflow:hidden），面板必须自己滚动：
-// .dsb_panel 以视口高为上限、溢出时在面板内滚，且滚轮不外泄到外层（overscroll-behavior）。
-// 取 max-height 而不是 height：父容器高度不确定时它退化成 none（面板照常展开），不会塌成 0。
-// 图库的排序 / 搜索控件必须吸顶（翻几十张卡片时仍可改筛选），并有自己的层叠级别与底色。──
-const ruleOf = (selector) => {
-	const hit = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1].trim() === selector);
-	return hit ? hit[2] : null;
-};
-const decl = (body, prop) => new RegExp(`(?:^|;)\\s*${esc(prop)}\\s*:\\s*([^;]+)`).exec(body ?? "")?.[1]?.trim() ?? null;
+// ── R3：面板滚动契约与页签结构（2026-12-18：加载远端皮肤后不能向下滚动；同日把面板拆成
+// 「我的皮肤 / 皮肤市场」两个页签）。宿主给面板页的容器不提供滚动（中间列是 overflow:hidden），
+// 面板必须自己滚动：以视口高为上限、溢出时在面板内滚，滚轮不外泄。取 max-height 而不是
+// height：父容器高度不确定时它退化成 none（面板照常展开），不会塌成 0。
+// 页签改版后的结构判据：
+//   2) 页签栏吸顶在第一级并盖到面板顶边（向上偏移一个上内边距），可见高度用 --dsb-tabs-h
+//      定死（第二级停在它的底边）；
+//   3) 市场工具栏吸顶在页签之下（top: var(--dsb-tabs-h)），有自己的层叠级别与底色；
+//   4) 工具栏里的下拉 / 搜索框 / 按钮等高（--dsb-ctl-h）、工具栏不折行——三种控件三个高度
+//      曾让它们「不在一条线上」；
+//   5) 未选中的页签面板必须 display: none，否则两个页签的内容同时占位。──
+const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), body: m[2] }));
+const ruleOf = (selector) => rules.find((r) => r.selector === selector)?.body ?? null;
+// 模板字符串里的反斜杠要写成两个：单个 \s 在字符串里会退化成普通字母 s（本守卫自己踩过）。
+const decl = (body, prop) => new RegExp(`(?:^|;|\\{)\\s*${esc(prop)}\\s*:\\s*([^;]+)`).exec(body ?? "")?.[1]?.trim() ?? null;
 const panelBody = ruleOf(".dsb_panel");
 for (const [prop, want] of [["max-height", "100%"], ["overflow-y", "auto"], ["overscroll-behavior", "contain"]]) {
 	const got = decl(panelBody, prop);
 	if (got !== want) errors.push(`R3 .dsb_panel 缺 ${prop}: ${want}（面板自己滚动；宿主容器 overflow:hidden）${got ? `，实际 "${got}"` : ""}`);
 }
-const controlsBody = ruleOf(".dsb_galleryControls");
-if (decl(controlsBody, "position") !== "sticky" || decl(controlsBody, "top") !== "0" || decl(controlsBody, "z-index") === null || decl(controlsBody, "background") === null) {
-	errors.push("R3 .dsb_galleryControls 须吸顶：position: sticky + top: 0 + z-index + background（翻卡片时仍可改筛选）");
+const tabsBody = ruleOf(".dsb_tabs");
+// 吸顶相对滚动容器的「内容盒」定位：top: 0 会停在面板上内边距之下，那一段会漏出内容（实测）。
+// 所以页签栏要向上偏移一个内边距并把它计入自身高度；内边距只能有一个来源（--dsb-panel-pad-y）。
+if (decl(panelBody, "--dsb-panel-pad-y") === null || decl(panelBody, "padding")?.includes("var(--dsb-panel-pad-y)") !== true) {
+	errors.push("R3 .dsb_panel 须定义 --dsb-panel-pad-y 并用它做上下内边距（页签栏靠它盖住吸顶时漏出的那一段）");
 }
-if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约（面板自滚动 + 不外泄 + 图库控件吸顶）");
+const tabsTop = decl(tabsBody, "position") === "sticky" ? decl(tabsBody, "top") : null;
+if (tabsTop !== "calc(-1 * var(--dsb-panel-pad-y))" || !decl(tabsBody, "height")?.includes("var(--dsb-tabs-h)")) {
+	errors.push("R3 .dsb_tabs 须为第一级吸顶并盖到面板顶边：position: sticky + top: calc(-1 * var(--dsb-panel-pad-y)) + height 含 var(--dsb-tabs-h)");
+}
+const controlsBody = ruleOf(".dsb_galleryControls");
+if (decl(controlsBody, "position") !== "sticky" || decl(controlsBody, "top") !== "var(--dsb-tabs-h)" || decl(controlsBody, "z-index") === null || decl(controlsBody, "background") === null) {
+	errors.push("R3 .dsb_galleryControls 须吸顶在页签之下：position: sticky + top: var(--dsb-tabs-h) + z-index + background");
+}
+if (decl(controlsBody, "flex-wrap") !== "nowrap") errors.push("R3 .dsb_galleryControls 须 flex-wrap: nowrap（控件本身不折行；窄宽度下让搜索框收缩）");
+const sameHeightRules = rules.filter((r) => r.selector.includes(".dsb_galleryControls") && decl(r.body, "height") === "var(--dsb-ctl-h)");
+const covered = (fragment) => sameHeightRules.some((r) => r.selector.includes(fragment));
+for (const fragment of [".dsb_gallerySort", 'input[type="search"]', ".dsb_importButton"]) {
+	if (!covered(fragment)) errors.push(`R3 工具栏控件未统一高度：没有规则给 ${fragment} 声明 height: var(--dsb-ctl-h)`);
+}
+if (decl(ruleOf(".dsb_tabpane[hidden]"), "display") !== "none") errors.push("R3 缺 .dsb_tabpane[hidden] { display: none }（未选中的页签面板必须隐藏）");
+if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约 + 页签结构（自滚动、两级吸顶、工具栏等高不折行、未选页签隐藏）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);
