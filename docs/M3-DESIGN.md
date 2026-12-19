@@ -248,7 +248,7 @@ N1→verify-orchestrator；N2→verify-routes；B1→verify-skeleton；B2→veri
 2. 若新 profile 正常 → 是本 session 的状态残留，不是代码 bug
 3. 若新 profile 也失败 → 在 Host 半侧加日志（apply 时打 fiber.state）定位
 
-## 13. 已知问题：导入皮肤含 hsl() 颜色时无法上妆、面板白屏 — ✅ 已修复（0.4.1，待发布）
+## 13. 已知问题：导入皮肤含 hsl() 颜色时无法上妆、面板白屏 — ✅ 已修复（0.4.1）
 
 > **与 §12 是两个独立的缺陷**：§12 是「设置命名空间缺失」（清单问题，0.4.0 已修）；本条是「命名空间正常，
 > 但导入主题上不了妆」。0.4.0 的验收走的是内置主题与 DreamSkin.cc 图库导入，而图库通道在 Node 侧已做颜色

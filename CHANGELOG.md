@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1（未发布）
+## 0.4.1（2026-12-19）
 - **修复：导入皮肤含 `hsl()` 颜色时无法上妆、皮肤面板白屏**。0.4.0 的客户端只按 `#rrggbb` 解析清单里的
   accent / text / muted，遇到 `hsl()` 字符串时对空值做数组解构，抛 `object null is not iterable`
   （调用栈 `rgbToHsl → derivePalettes → themeDefOf → sync`）：皮肤上不了妆；该函数又在面板的渲染路径上，

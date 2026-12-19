@@ -16,7 +16,7 @@
 | 能力 | 说明 |
 |---|---|
 | 内置主题 | `gothic-void-crusade`（素材 MIT，见 NOTICE.md） |
-| **皮肤市场** | 面板内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索、加载更多），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中 |
+| **皮肤市场** | 独立页签，内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索，滚到底自动加载），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中并给出提示 |
 | ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录）与 zcode-dream-skin 主题包 |
 | 画布 | `cover` + 兴趣中心检测（上游 `analyzeArt` 移植）锚定构图；新图预解码后原子提交（无闪） |
 | scrim | 首页/对话页方向渐变（task-fade 纵向 + task-shade 横向），强度随「背景透出度」滑杆缩放（底线 0.35） |
