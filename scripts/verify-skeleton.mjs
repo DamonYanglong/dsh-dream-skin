@@ -4,6 +4,8 @@
  *
  * [V1] 违规输出 `[V1] verify-skeleton: <detail>` 并 exit 1；全绿输出 PASS 行。
  * 守卫对象：src/client/skeleton.css（源）——产物由 build 注入，源即真源。
+ * R1（右栏阅读面恢复官方材质）、R2（左栏小字可读性）、R3（面板滚动契约）与上述诸条
+ * 同属「规则在位 + 门控正确」的结构判据。
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -51,6 +53,84 @@ const firstSel = firstRule ? firstRule[1].replace(/\/\*[\s\S]*?\*\//g, "").trim(
 const EXPECTED_FIRST = "html[data-dsb-on] body";
 if (!firstSel.includes(EXPECTED_FIRST)) errors.push(`首条规则选择器异常: 期望含 "${EXPECTED_FIRST}"，实际 "${firstSel.slice(0, 40)}"`);
 else pass(`首条规则锚点 (${EXPECTED_FIRST})`);
+
+// ── R1：右栏阅读面恢复官方材质（2026-12-18 用户反馈：浅色壳下右栏的文件内容
+// 垫在背景图上看不清）。皮肤把 #root 内的 bg-base / bg-layer-* 改成半透明，右栏
+// 也在 #root 内。锚点 = 右栏整列 div:has(> [data-slot="rightbar"])（槽出口的父元素；
+// 左侧栏规则同样以槽出口定位：[data-slot="sidebar"] > div:first-child）；四个材质
+// token 必须回到官方浅色壳
+// 原值，且只许挂在浅色壳门控下——深色壳刻意不动。──
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const RIGHT_COL = 'div:has(> [data-slot="rightbar"])';
+const LIGHT_GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
+const OFFICIAL_LIGHT = "var(--dsw-static-neutral-bluish-00)";
+const MATERIAL_TOKENS = ["--dsw-alias-bg-base", "--dsw-alias-bg-layer-1", "--dsw-alias-bg-layer-2", "--dsw-alias-bg-layer-3"];
+const rightRules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+	.filter((m) => m[1].includes('[data-slot="rightbar"]'));
+const restored = rightRules.find((m) => MATERIAL_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*${esc(OFFICIAL_LIGHT)}`).test(m[2])));
+if (!restored) errors.push(`R1 右栏官方材质规则缺失：需 ${LIGHT_GATE} ${RIGHT_COL} 内把 ${MATERIAL_TOKENS.join(" / ")} 置为 ${OFFICIAL_LIGHT}`);
+const ungated = rightRules.filter((m) => !m[1].includes(LIGHT_GATE));
+if (ungated.length > 0) errors.push(`R1 右栏材质规则必须只在浅色壳生效（深色壳不动），发现未加浅色壳门控的选择器: ${ungated[0][1].trim().slice(0, 80)}`);
+if (!errors.some((e) => e.startsWith("R1"))) pass("R1 右栏阅读面恢复官方材质（浅色壳门控 + 四个材质 token）");
+
+// ── R2：左栏小字可读性（2026-12-18 用户反馈：浅色壳下左栏每个会话右侧的时间标签看不清）。
+// 浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝；按浅底推导的二 / 三级文字是中灰，
+// 10px 的时间标签对比度仅 1.1:1。规则在左栏列（槽出口的父元素）上把二 / 三级 / 说明文字
+// 改为「主题暗调混白」：暗调即纱的本色，纱越深对比度越高；三档都必须基于
+// rgb(var(--dsb-d-rgb))（随皮肤变色，不写死灰），且只许挂在浅色壳门控下——深色壳的
+// 文字是浅色、本就清晰，不动。──
+const LEFT_COL = 'div:has(> [data-slot="sidebar"])';
+const LEFT_TEXT_TOKENS = ["--dsw-alias-label-secondary", "--dsw-alias-label-tertiary", "--dsw-alias-label-caption"];
+const leftRules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+	.filter((m) => m[1].includes('[data-slot="sidebar"]') && m[1].includes(":has(>"));
+const leftTextRestored = leftRules.find((m) => LEFT_TEXT_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*color-mix\\(in srgb,\\s*rgb\\(var\\(--dsb-d-rgb\\)\\)\\s*\\d+%,\\s*white\\)`).test(m[2])));
+if (!leftTextRestored) errors.push(`R2 左栏小字可读性规则缺失：需 ${LIGHT_GATE} ${LEFT_COL} 内把 ${LEFT_TEXT_TOKENS.join(" / ")} 置为 color-mix(in srgb, rgb(var(--dsb-d-rgb)) N%, white)`);
+const leftUngated = leftRules.filter((m) => !m[1].includes(LIGHT_GATE));
+if (leftUngated.length > 0) errors.push(`R2 左栏文字规则必须只在浅色壳生效（深色壳文字为浅色、本就清晰），发现未加浅色壳门控的选择器: ${leftUngated[0][1].trim().slice(0, 80)}`);
+if (!errors.some((e) => e.startsWith("R2"))) pass("R2 左栏小字可读性（浅色壳门控 + 三档文字基于主题暗调）");
+
+// ── R3：面板滚动契约与页签结构（2026-12-18：加载远端皮肤后不能向下滚动；同日把面板拆成
+// 「我的皮肤 / 皮肤市场」两个页签）。宿主给面板页的容器不提供滚动（中间列是 overflow:hidden），
+// 面板必须自己滚动：以视口高为上限、溢出时在面板内滚，滚轮不外泄。取 max-height 而不是
+// height：父容器高度不确定时它退化成 none（面板照常展开），不会塌成 0。
+// 页签改版后的结构判据：
+//   2) 页签栏吸顶在第一级并盖到面板顶边（向上偏移一个上内边距），可见高度用 --dsb-tabs-h
+//      定死（第二级停在它的底边）；
+//   3) 市场工具栏吸顶在页签之下（top: var(--dsb-tabs-h)），有自己的层叠级别与底色；
+//   4) 工具栏里的下拉 / 搜索框 / 按钮等高（--dsb-ctl-h）、工具栏不折行——三种控件三个高度
+//      曾让它们「不在一条线上」；
+//   5) 未选中的页签面板必须 display: none，否则两个页签的内容同时占位。──
+const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1].trim(), body: m[2] }));
+const ruleOf = (selector) => rules.find((r) => r.selector === selector)?.body ?? null;
+// 模板字符串里的反斜杠要写成两个：单个 \s 在字符串里会退化成普通字母 s（本守卫自己踩过）。
+const decl = (body, prop) => new RegExp(`(?:^|;|\\{)\\s*${esc(prop)}\\s*:\\s*([^;]+)`).exec(body ?? "")?.[1]?.trim() ?? null;
+const panelBody = ruleOf(".dsb_panel");
+for (const [prop, want] of [["max-height", "100%"], ["overflow-y", "auto"], ["overscroll-behavior", "contain"]]) {
+	const got = decl(panelBody, prop);
+	if (got !== want) errors.push(`R3 .dsb_panel 缺 ${prop}: ${want}（面板自己滚动；宿主容器 overflow:hidden）${got ? `，实际 "${got}"` : ""}`);
+}
+const tabsBody = ruleOf(".dsb_tabs");
+// 吸顶相对滚动容器的「内容盒」定位：top: 0 会停在面板上内边距之下，那一段会漏出内容（实测）。
+// 所以页签栏要向上偏移一个内边距并把它计入自身高度；内边距只能有一个来源（--dsb-panel-pad-y）。
+if (decl(panelBody, "--dsb-panel-pad-y") === null || decl(panelBody, "padding")?.includes("var(--dsb-panel-pad-y)") !== true) {
+	errors.push("R3 .dsb_panel 须定义 --dsb-panel-pad-y 并用它做上下内边距（页签栏靠它盖住吸顶时漏出的那一段）");
+}
+const tabsTop = decl(tabsBody, "position") === "sticky" ? decl(tabsBody, "top") : null;
+if (tabsTop !== "calc(-1 * var(--dsb-panel-pad-y))" || !decl(tabsBody, "height")?.includes("var(--dsb-tabs-h)")) {
+	errors.push("R3 .dsb_tabs 须为第一级吸顶并盖到面板顶边：position: sticky + top: calc(-1 * var(--dsb-panel-pad-y)) + height 含 var(--dsb-tabs-h)");
+}
+const controlsBody = ruleOf(".dsb_galleryControls");
+if (decl(controlsBody, "position") !== "sticky" || decl(controlsBody, "top") !== "var(--dsb-tabs-h)" || decl(controlsBody, "z-index") === null || decl(controlsBody, "background") === null) {
+	errors.push("R3 .dsb_galleryControls 须吸顶在页签之下：position: sticky + top: var(--dsb-tabs-h) + z-index + background");
+}
+if (decl(controlsBody, "flex-wrap") !== "nowrap") errors.push("R3 .dsb_galleryControls 须 flex-wrap: nowrap（控件本身不折行；窄宽度下让搜索框收缩）");
+const sameHeightRules = rules.filter((r) => r.selector.includes(".dsb_galleryControls") && decl(r.body, "height") === "var(--dsb-ctl-h)");
+const covered = (fragment) => sameHeightRules.some((r) => r.selector.includes(fragment));
+for (const fragment of [".dsb_gallerySort", 'input[type="search"]', ".dsb_importButton"]) {
+	if (!covered(fragment)) errors.push(`R3 工具栏控件未统一高度：没有规则给 ${fragment} 声明 height: var(--dsb-ctl-h)`);
+}
+if (decl(ruleOf(".dsb_tabpane[hidden]"), "display") !== "none") errors.push("R3 缺 .dsb_tabpane[hidden] { display: none }（未选中的页签面板必须隐藏）");
+if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约 + 页签结构（自滚动、两级吸顶、工具栏等高不折行、未选页签隐藏）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);

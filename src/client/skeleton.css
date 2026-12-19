@@ -63,6 +63,32 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
   --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
 }
 
+/* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*
+ * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在
+ * #root 内，内容直接垫在背景图上、看不清（用户反馈 2026-12-18）。锚定右栏整列
+ * （槽出口 [data-slot="rightbar"] 的父元素；与下方左侧栏规则一样以槽出口定位），
+ * 把四个材质 token 恢复
+ * 为官方浅色壳原值。规则落在 #root 的后代上，按继承关系生效，与构建期追加的
+ * #root 材质规则的书写顺序无关。深色壳刻意不动；守卫：verify-skeleton R1。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="rightbar"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+}
+
+/* 左栏小字可读性（浅色壳）：浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝，
+ * 而按浅底推导的二 / 三级文字是中灰——10px 的时间标签（每个会话右侧）对比度只有
+ * 1.1:1，快捷键提示、「工作区」表头同理（用户反馈 2026-12-18）。在左栏列上把这三档
+ * 文字改为「主题暗调混白」：暗调就是纱的本色，纱越深对比度越高，随皮肤变色而不写死
+ * 灰。只作用于左栏列，主区的同档文字不变（那里是浅底）；一级文字不动以保留层次。
+ * 深色壳的文字是浅色、本就清晰，不动。实测时间标签 1.1:1 → 约 3.3:1。守卫：R2。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="sidebar"]) {
+  --dsw-alias-label-secondary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 90%, white);
+  --dsw-alias-label-tertiary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
+  --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
+}
+
 /* 首页：hero scrim，左重右透 */
 html[data-dsb-on] .dsb_scrim:not(:has([data-conversation-scroll])) {
   background-image: linear-gradient(90deg, var(--dsb-hero-1) 0%, var(--dsb-hero-2) 50%, var(--dsb-hero-3) 84%, transparent 100%);
@@ -101,8 +127,27 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
 }
 
 /* ---- 皮肤面板（main 栏整页）---- */
+/* 面板自己滚动（2026-12-18 用户反馈：加载远端皮肤后不能向下滚动）。宿主给面板页的
+ * 容器不提供滚动——中间列是 overflow:hidden，祖先链里没有任何一层能滚；内容一旦高过
+ * 视口，多出来的部分就被裁掉，滚轮和滚动条都到不了。所以面板以视口高为上限、溢出时
+ * 在自己内部滚动；overscroll-behavior 让滚到头后的滚轮不外泄到外层。
+ * 取 max-height 而不是 height：父容器高度不确定时它退化成 none（面板照常撑开），
+ * 不会把面板压成 0 高。scroll-padding 给两级吸顶（页签 + 市场工具栏）让位：滚动定位 / 聚焦
+ * 时目标不被盖住。--dsb-tabs-h / --dsb-ctl-h 是页签栏高度与工具栏控件高度的单一来源；
+ * --dsb-panel-pad-y 是面板上下内边距，页签栏靠它盖住吸顶时内边距里漏出的内容（见 .dsb_tabs）。
+ * 守卫：verify-skeleton R3。 */
 .dsb_panel {
-  padding: 24px 28px;
+  --dsb-tabs-h: 44px;
+  --dsb-ctl-h: 32px;
+  --dsb-panel-pad-y: 24px;
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-scrollbar-bg-l2) transparent;
+  scroll-padding-block: calc(var(--dsb-tabs-h) + 56px);
+  padding: var(--dsb-panel-pad-y) 28px;
   max-width: 720px;
   color: var(--dsw-alias-label-primary);
 }
@@ -115,6 +160,51 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   margin: 0 0 20px;
   color: var(--dsw-alias-label-secondary);
   font-size: var(--dsh-content-font-size, 14px);
+}
+
+/* 页签（2026-12-18 方案 A）：「我的皮肤」= 选择 + 当前皮肤的设置；「皮肤市场」= 浏览上千条
+ * 远端皮肤。此前两者串在一条长页面里，市场一加载就把排在它后面的透出度滑杆越推越远
+ * （无限列表的「够不到底部」问题）。页签栏是第一级吸顶，市场工具栏靠 --dsb-tabs-h 定位在
+ * 第二级。通栏到面板内边距边缘，让滚动定位时有整条标题的观感。
+ * 吸顶是相对滚动容器的「内容盒」定位的：top: 0 会停在面板上内边距之下 24px，那 24px 里会
+ * 漏出从下面滚过的内容（实测）。所以向上偏移一个内边距、并把这段加进自身高度和上内边距，
+ * 吸顶时正好从面板顶边盖到页签底边；工具栏停在页签底边（内容盒顶 + 页签可见高度）。 */
+.dsb_tabs {
+  position: sticky;
+  top: calc(-1 * var(--dsb-panel-pad-y));
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  box-sizing: border-box;
+  height: calc(var(--dsb-tabs-h) + var(--dsb-panel-pad-y));
+  margin: 0 -28px 16px;
+  padding: calc(6px + var(--dsb-panel-pad-y)) 28px 6px;
+  background: var(--dsw-alias-bg-layer-2);
+  backdrop-filter: blur(20px) saturate(1.1);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.dsb_tab {
+  height: var(--dsb-ctl-h);
+  padding: 0 14px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dsb_tab[aria-selected="true"] {
+  color: var(--dsw-alias-state-business-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+  font-weight: 500;
+}
+.dsb_tab:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 2px;
+}
+.dsb_tabpane[hidden] {
+  display: none;
 }
 .dsb_sectionTitle {
   margin: 18px 0 10px;
@@ -265,6 +355,65 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   color: var(--dsw-alias-label-secondary);
   font-size: var(--dsh-content-font-size, 14px);
 }
+
+/* 导入并应用后的提示：贴在面板视口底部（sticky bottom），滚到列表深处也看得见；带一个
+ * 跳到「我的皮肤」去调透出度的入口，不自动跳页，保留用户的浏览位置。 */
+.dsb_notice {
+  position: sticky;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 12px auto 4px;
+  padding: 8px 8px 8px 14px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-3);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 10px);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
+}
+.dsb_noticeText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsb_noticeClose {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* 「当前皮肤」：滑杆紧跟所选的皮肤卡片，后面没有任何长列表，不需要翻过市场就够得着。 */
+.dsb_current {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+}
+.dsb_currentName {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsb_current .dsb_panelSlider {
+  margin-top: 4px;
+  max-width: 520px;
+}
 .dsb_panelSlider input[type="range"] {
   flex: 1;
   accent-color: var(--dsw-alias-state-business-primary);
@@ -281,35 +430,68 @@ html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
 
 /* ---- DreamSkin.cc 皮肤市场（面板内嵌）---- */
 .dsb_gallery {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 0.5px solid var(--dsw-alias-border-l1);
+  margin-top: 12px;
 }
-.dsb_galleryToggle {
+/* 吸顶筛选栏：往下翻几十张卡片时，排序 / 搜索 / 进度仍在手边。只在本区块内吸顶
+ * （受 .dsb_gallery 的盒子约束），滚过图库区就随内容走。底色 + 模糊用来盖住从
+ * 下面滚过的卡片。 */
+/* 市场工具栏（第二级吸顶，停在页签栏之下）：排序 / 搜索 / 进度。控件统一高度与胶囊形——
+ * 此前下拉、搜索框、按钮三个高度两种圆角，搜索按钮还带着一段下外边距，被用户指出「不在
+ * 一条线上」。不折行：窄的时候让搜索框收缩，进度文字始终竖直居中、右侧留白。底色 + 模糊
+ * 用来盖住从下面滚过的卡片。 */
+.dsb_galleryControls {
+  position: sticky;
+  top: var(--dsb-tabs-h);
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 100%;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  color: inherit;
-  background: none;
-  border: 0;
+  flex-wrap: nowrap;
+  margin: 0 -28px 12px;
+  padding: 8px 28px;
+  background: var(--dsw-alias-bg-layer-2);
+  backdrop-filter: blur(20px) saturate(1.1);
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
-.dsb_galleryToggle .dsb_sectionTitle {
+.dsb_galleryControls .dsb_gallerySort,
+.dsb_galleryControls .dsb_gallerySearch input[type="search"],
+.dsb_galleryControls .dsb_importButton {
+  box-sizing: border-box;
+  height: var(--dsb-ctl-h);
   margin: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  line-height: 1;
 }
-.dsb_galleryChevron {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-}
-.dsb_galleryControls {
-  display: flex;
+.dsb_galleryControls .dsb_importButton {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  margin: 10px 0 12px;
-  flex-wrap: wrap;
+  flex: none;
+  padding: 0 14px;
+}
+.dsb_galleryHint {
+  margin: 0 0 12px;
+}
+.dsb_galleryCount {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: var(--dsb-ctl-h);
+  margin-left: auto;
+  padding: 0 4px 0 8px;
+  white-space: nowrap;
+}
+/* 列表尾部：自动加载的哨兵 + 按钮兜底。哨兵仅 1px 高，滚到它附近（见 55-gallery.js
+ * 的 rootMargin）就取下一页；没有 IntersectionObserver 时只剩按钮。 */
+.dsb_galleryMore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 4px;
+}
+.dsb_gallerySentinel {
+  height: 1px;
 }
 .dsb_gallerySort {
   min-width: 96px;
@@ -318,12 +500,12 @@ html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 160px;
+  min-width: 0;
 }
 .dsb_gallerySearch input[type="search"] {
   flex: 1;
-  padding: 4px 10px;
+  min-width: 0;
   font-size: 13px;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-interactive-bg-hover-solid);

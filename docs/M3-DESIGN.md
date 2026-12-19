@@ -202,7 +202,7 @@ themes/<id>/theme.css (--color-* 块)
 
 ## 9. 验收标准（DoD）
 
-1. `npm run verify` 在干净 checkout 上一条命令全绿（含 7 守卫 + 冒烟 + 构建）
+1. `npm run verify` 在干净 checkout 上一条命令全绿（当时含 7 守卫 + 冒烟 + 构建；现为 8 个，见 README）
 2. `git diff` 证明 M3 首尾 3 主题 × 2 壳截图零差异（verify-visual 阈值内）
 3. `npm pack` 产物 ≤ 1.2MB，文件清单全部命中 files 白名单
 4. 干净 profile 中 `install_bundle <tarball>` → 皮肤面板/导入/切换/透出度全部可用（手测脚本清单）
@@ -247,6 +247,39 @@ N1→verify-orchestrator；N2→verify-routes；B1→verify-skeleton；B2→veri
 1. 干净虚拟机/新 profile 上单变量测试（tarball install → 不做任何卸载 → 重启 → 验证）
 2. 若新 profile 正常 → 是本 session 的状态残留，不是代码 bug
 3. 若新 profile 也失败 → 在 Host 半侧加日志（apply 时打 fiber.state）定位
+
+## 13. 已知问题：导入皮肤含 hsl() 颜色时无法上妆、面板白屏 — ✅ 已修复（0.4.1）
+
+> **与 §12 是两个独立的缺陷**：§12 是「设置命名空间缺失」（清单问题，0.4.0 已修）；本条是「命名空间正常，
+> 但导入主题上不了妆」。0.4.0 的验收走的是内置主题与 DreamSkin.cc 图库导入，而图库通道在 Node 侧已做颜色
+> 归一——推测因此没有触达这条路径。
+
+**现象**：选中这类导入皮肤后界面不变；打开皮肤面板，主区域整块白屏。选择已被持久化，所以之后每次点开面板
+都会再白一次。内置主题正常。
+
+**根因**（2026-12-18，干净 profile + 浏览器控制台捕获）：皮肤清单里的颜色是 `hsl()` 字符串；客户端
+`derivePalettes` 只按 `#rrggbb` 解析 accent / text / muted，`rgbToHsl(hexToRgbArr(x))` 对空值做数组解构即抛
+`object null is not iterable`（调用栈 `rgbToHsl → derivePalettes → themeDefOf → sync`）。异常炸断订阅链，
+皮肤停在关闭；`themeDefOf` 又在面板的渲染路径上，宿主日志记为 `slot entry crashed in 'main'`。
+
+**0.4.0 的覆盖缺口**：`src/node/index.js` 的 `colorToHex` / `normColors` 只接在 `/gallery-import` 一条路上；
+旧的 `/import` 路由把 `colors` 原样落盘，磁盘上已有的皮肤也不会被回填。该处注释说「不归一会静默回退到默认
+底色」只对 `background` 成立，其余三个角色是抛异常。
+
+**修复**：客户端新增 `parseColorToRgb`（`#hex` 与 `hsl()` 双语法），四个颜色入口统一走它；解析失败按「缺席」
+走派生兜底。透传进 CSS 的源色经 `cssColorOf` 规范为合法颜色（不带 `#` 的 hex 补回 `#`——0.4.0 同样有这个
+隐患）。冒烟桩改为与生产清单同构的 `hsl()` 格式；新增 `scripts/verify-color.mjs`（[V8]）。
+
+**验证**（2026-12-18，隔离 profile + 已发包的 tarball，宿主 DSH 0.3.0-rc.4）：端到端 6 个阶段 43 项全部通过，
+其中 hsl 皮肤上妆、面板不白屏、真实点击、重载保持、图库导入、设置行切换；同样的用例在 0.4.0 上对应项为失败。
+
+**两条教训**：
+1. 冒烟桩必须与生产数据格式**同构**——旧桩喂 `#hex`，喂不出这个崩溃；
+2. 「重构前后像素对比」有盲区——两边都是坏态时逐像素一致照样本绿，视觉验收需要独立的上妆判据。
+
+**关于 §12 的补充说明**：2026-11-16 在另一台机器的干净 profile（web 模板 + tarball 安装）上，探针显示命名空间
+在位，当时据此把「命名空间缺失」判为误判；12-17 在另一环境按 §12 复现并定位到 schemastery 双实例。两次观察
+的差异未复核，可能与 profile-resolution 是否把该依赖解析到宿主副本有关；不影响结论——两个缺陷都已修复。
 
 ## 11. 版本历史
 

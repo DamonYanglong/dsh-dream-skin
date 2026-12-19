@@ -16,7 +16,7 @@
 | 能力 | 说明 |
 |---|---|
 | 内置主题 | `gothic-void-crusade`（素材 MIT，见 NOTICE.md） |
-| **皮肤市场** | 面板内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索、加载更多），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中 |
+| **皮肤市场** | 独立页签，内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索，滚到底自动加载），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中并给出提示 |
 | ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录）与 zcode-dream-skin 主题包 |
 | 画布 | `cover` + 兴趣中心检测（上游 `analyzeArt` 移植）锚定构图；新图预解码后原子提交（无闪） |
 | scrim | 首页/对话页方向渐变（task-fade 纵向 + task-shade 横向），强度随「背景透出度」滑杆缩放（底线 0.35） |
@@ -48,7 +48,7 @@ volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
 
 ```bash
 npm run build     # lib/{index.js,client.js,assets/}
-npm run verify    # 构建 + 7 守卫 + 冒烟（一条命令全检）
+npm run verify    # 构建 + 8 守卫 + 冒烟（一条命令全检）
 npm run routes    # 重新生成 docs/ROUTE-INDEX.md（新增路由后必跑）
 
 # 真机（宿主已安装本插件；端口见 GUI URL）
@@ -70,6 +70,8 @@ node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E �
 | [docs/capabilities.md](docs/capabilities.md) | DSH 插件能力调研（证据链 + 出处） |
 | [docs/token-map.md](docs/token-map.md) | 114 个 `--dsw-alias-*` token 清单与映射处置 |
 | [docs/ROUTE-INDEX.md](docs/ROUTE-INDEX.md) | 宿主 HTTP 路由表（生成物，禁止手编） |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 故障排查：症状 → 原因 → 处理，附维护者判据 |
+| [docs/INTERFACES.md](docs/INTERFACES.md) | 依赖的宿主接口清单（锚点 / token / 设置通道 / 槽）与升级核对方法 |
 
 ## 里程碑
 

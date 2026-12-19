@@ -1,6 +1,6 @@
 {
   "name": "dsh-dream-skin-gallery",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Background-image skin plugin for the DeepSeek Harness web GUI: asset-pipeline backgrounds + ctx.theme override-layer token rebinding + scrim stylesheet, with ZIP import and a DreamSkin.cc gallery browser.",
   "license": "MIT",
   "type": "module",
@@ -62,7 +62,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "verify": "node scripts/build.mjs && node scripts/verify-skeleton.mjs && node scripts/verify-inline.mjs && node scripts/verify-bundle.mjs && node scripts/verify-routes.mjs && node scripts/verify-structure.mjs && node scripts/verify-package.mjs && node scripts/smoke-test.mjs",
+    "verify": "node scripts/build.mjs && node scripts/verify-skeleton.mjs && node scripts/verify-inline.mjs && node scripts/verify-bundle.mjs && node scripts/verify-routes.mjs && node scripts/verify-structure.mjs && node scripts/verify-package.mjs && node scripts/verify-color.mjs && node scripts/smoke-test.mjs",
     "routes": "node scripts/gen-route-index.mjs"
   },
   "dependencies": {},

@@ -247,75 +247,172 @@ function createPanelComponents(d) {
 	bgUrl: importedUrl(m),
 	}),
 	);
+	const TABS = ["mine", "market"];
+	/** 当前页签：mine = 选择 + 当前皮肤的设置；market = 浏览远端皮肤。不做持久化——每次打开面板
+	 *  回到「我的皮肤」。2026-12-18 方案 A：此前两者串在一条长页面里，市场一加载就把排在它后面的
+	 *  透出度滑杆越推越远（无限列表「够不到底部」的问题）。 */
+	const [tab, setTab] = d.react.useState("mine");
+	/** 导入并应用后的提示（{ id, name }）；null = 不显示。 */
+	const [noticeInfo, setNotice] = d.react.useState(null);
+	/** 面板滚动容器与各页签的滚动位置：切走时记下，切回时还原，翻到第几屏都不丢。 */
+	const panelRef = d.react.useRef(null);
+	const scrollMemory = d.react.useRef({ mine: 0, market: 0 });
+	const switchTab = (next) => {
+		if (next === tab) return;
+		scrollMemory.current[tab] = panelRef.current?.scrollTop ?? 0;
+		setTab(next);
+	};
+	/** 从导入提示跳过来时，把「当前皮肤」滚进视野：皮肤一多，滑杆可能落在首屏之下。 */
+	const jumpTargetRef = d.react.useRef(false);
+	const jumpToCurrent = () => {
+		jumpTargetRef.current = true;
+		setNotice(null);
+		switchTab("mine");
+	};
+	// 等渲染提交、新页签的内容撑开之后再还原滚动位置（setState 之后 DOM 还没更新）
+	d.react.useEffect(() => {
+		const restore = () => {
+			const panel = panelRef.current;
+			if (!panel) return;
+			if (jumpTargetRef.current) {
+				jumpTargetRef.current = false;
+				panel.querySelector(".dsb_current")?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+				return;
+			}
+			panel.scrollTop = scrollMemory.current[tab] ?? 0;
+		};
+		if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(restore));
+		else setTimeout(restore, 0);
+	}, [tab]);
+	/** 页签栏上的左右键：切换并让焦点跟上（分段控件的键盘语义）。 */
+	const onTablistKeyDown = (event) => {
+		const at = TABS.indexOf(tab);
+		const next = event.key === "ArrowRight" ? TABS[(at + 1) % TABS.length] : event.key === "ArrowLeft" ? TABS[(at + TABS.length - 1) % TABS.length] : null;
+		if (next === null) return;
+		event.preventDefault?.();
+		switchTab(next);
+		event.currentTarget?.querySelector?.(`[data-tab="${next}"]`)?.focus?.();
+	};
+	// 提示 8 秒后自动消失
+	d.react.useEffect(() => {
+		if (noticeInfo === null) return;
+		const timer = setTimeout(() => setNotice(null), 8000);
+		return () => clearTimeout(timer);
+	}, [noticeInfo]);
+	/** 图库里点卡片：刷新导入清单 → 立即应用 → 给提示。不跳页，保留用户的浏览位置。 */
+	const onImported = (manifest) => {
+		d.engine.refreshImported().then(() => {
+			setImportedList([...d.engine.imported.values()]);
+			d.form.set("theme", manifest.id);
+			setNotice({ id: String(manifest.id), name: manifest.name ?? String(manifest.id) });
+		});
+	};
+	// 提示贴在面板视口底部（sticky bottom），滚到列表深处也看得见；带一个去调透出度的入口
+	const notice =
+		noticeInfo === null
+			? null
+			: d.react.createElement(
+					"div",
+					{ className: "dsb_notice", role: "status" },
+					d.react.createElement("span", { className: "dsb_noticeText" }, d.t("panel.notice.imported").replace("{name}", noticeInfo.name)),
+					d.react.createElement("button", { type: "button", className: "dsb_importButton", onClick: jumpToCurrent }, d.t("panel.notice.tune")),
+					d.react.createElement("button", { type: "button", className: "dsb_noticeClose", "aria-label": d.t("panel.notice.dismiss"), onClick: () => setNotice(null) }, "×"),
+				);
 	return d.react.createElement(
-	"div",
-	{ className: "dsb_panel" },
-	d.react.createElement("h1", { className: "dsb_panelTitle" }, d.t("panel.title")),
-	d.react.createElement("p", { className: "dsb_panelSubtitle" }, d.t("panel.subtitle")),
-	d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.builtin")),
-	d.react.createElement("div", { className: "dsb_panelGrid" }, builtinCards),
-	d.react.createElement(
-	"div",
-	{ className: "dsb_importHead" },
-	d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.imported")),
-	d.react.createElement(
-		"label",
-		{ className: importBusy ? "dsb_importButton dsb_busy" : "dsb_importButton" },
-		importBusy ? d.t("panel.import.busy") : d.t("panel.import.zip"),
-		d.react.createElement("input", {
-			type: "file",
-			accept: ".zip,application/zip",
-			onChange: (event) => {
-				const f = event.target.files?.[0];
-				if (f) void importZip(f);
-				event.target.value = "";
-			},
-		}),
-	),
-	d.react.createElement(
-		"label",
-		{ className: "dsb_importButton dsb_importFolder", title: d.t("panel.import.folder.hint") },
-		d.t("panel.import.folder"),
-		d.react.createElement("input", {
-			type: "file",
-			webkitdirectory: "",
-			multiple: true,
-			onChange: (event) => {
-				if (event.target.files?.length > 0) void importFolder(event.target.files);
-				event.target.value = "";
-			},
-		}),
-	),
-	),
-	importError !== null ? d.react.createElement("div", { className: "dsb_importError" }, `${d.t("panel.import.fail")}: ${importError}`) : null,
-	importedCards.length > 0 ? d.react.createElement("div", { className: "dsb_panelGrid" }, importedCards) : d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.import.hint")),
-	d.react.createElement(GallerySection, {
-		onImported: (manifest) => {
-			d.engine.refreshImported().then(() => {
-				setImportedList([...d.engine.imported.values()]);
-				d.form.set("theme", manifest.id);
-			});
-		},
-	}),
-	tunable
-	? d.react.createElement(
+		"div",
+		{ className: "dsb_panel", ref: panelRef },
+		d.react.createElement("h1", { className: "dsb_panelTitle" }, d.t("panel.title")),
+		d.react.createElement("p", { className: "dsb_panelSubtitle" }, d.t("panel.subtitle")),
+		// 页签栏：第一级吸顶（市场工具栏靠 --dsb-tabs-h 停在它下面）
+		d.react.createElement(
 			"div",
-			{ className: "dsb_panelSliders" },
-			d.react.createElement(
-				"label",
-				{ className: "dsb_panelSlider" },
-				d.react.createElement("span", { className: "dsb_panelSliderLabel" }, d.t("panel.visibility")),
-				d.react.createElement("input", {
-					type: "range",
-					min: 0,
-					max: 100,
-					step: 1,
-					value: vis,
-					onChange: (event) => slideVis(Number(event.target.value)),
-				}),
+			{ className: "dsb_tabs", role: "tablist", onKeyDown: onTablistKeyDown },
+			TABS.map((id) =>
+				d.react.createElement(
+					"button",
+					{ key: id, type: "button", role: "tab", className: "dsb_tab", "data-tab": id, "aria-selected": tab === id, tabIndex: tab === id ? 0 : -1, onClick: () => switchTab(id) },
+					d.t(`panel.tabs.${id}`),
+				),
 			),
-		)
-	: null,
+		),
+		// 「我的皮肤」：选择 + 当前皮肤的设置。滑杆紧跟所选皮肤，后面没有任何长列表
+		tab === "mine"
+			? d.react.createElement(
+					"div",
+					{ className: "dsb_tabpane", role: "tabpanel" },
+		d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.builtin")),
+		d.react.createElement("div", { className: "dsb_panelGrid" }, builtinCards),
+		d.react.createElement(
+		"div",
+		{ className: "dsb_importHead" },
+		d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.imported")),
+		d.react.createElement(
+			"label",
+			{ className: importBusy ? "dsb_importButton dsb_busy" : "dsb_importButton" },
+			importBusy ? d.t("panel.import.busy") : d.t("panel.import.zip"),
+			d.react.createElement("input", {
+				type: "file",
+				accept: ".zip,application/zip",
+				onChange: (event) => {
+					const f = event.target.files?.[0];
+					if (f) void importZip(f);
+					event.target.value = "";
+				},
+			}),
+		),
+		d.react.createElement(
+			"label",
+			{ className: "dsb_importButton dsb_importFolder", title: d.t("panel.import.folder.hint") },
+			d.t("panel.import.folder"),
+			d.react.createElement("input", {
+				type: "file",
+				webkitdirectory: "",
+				multiple: true,
+				onChange: (event) => {
+					if (event.target.files?.length > 0) void importFolder(event.target.files);
+					event.target.value = "";
+				},
+			}),
+		),
+		),
+		importError !== null ? d.react.createElement("div", { className: "dsb_importError" }, `${d.t("panel.import.fail")}: ${importError}`) : null,
+	importedCards.length > 0 ? d.react.createElement("div", { className: "dsb_panelGrid" }, importedCards) : d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.import.hint")),
+					// 当前皮肤：透出度滑杆只在这里（未启用皮肤时给提示）
+					d.react.createElement(
+						"div",
+						{ className: "dsb_current" },
+						d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.current")),
+						tunable
+							? d.react.createElement(
+									"div",
+									{ className: "dsb_panelSliders" },
+									d.react.createElement("div", { className: "dsb_currentName" }, def.name),
+									d.react.createElement(
+										"label",
+										{ className: "dsb_panelSlider" },
+										d.react.createElement("span", { className: "dsb_panelSliderLabel" }, d.t("panel.visibility")),
+										d.react.createElement("input", {
+											type: "range",
+											min: 0,
+											max: 100,
+											step: 1,
+											value: vis,
+											"aria-label": d.t("panel.visibility"),
+											onChange: (event) => slideVis(Number(event.target.value)),
+										}),
+									),
+								)
+							: d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.current.off")),
+					),
+				)
+			: null,
+		// 「皮肤市场」：始终挂载（切走只是隐藏），已翻到的卡片与筛选不丢；首次激活才加载
+		d.react.createElement(
+			"div",
+			{ className: "dsb_tabpane", role: "tabpanel", hidden: tab !== "market" },
+			d.react.createElement(GallerySection, { active: tab === "market", onImported }),
+		),
+		notice,
 	);
 	}
 
