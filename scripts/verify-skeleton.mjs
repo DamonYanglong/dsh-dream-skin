@@ -132,6 +132,34 @@ for (const fragment of [".dsb_gallerySort", 'input[type="search"]', ".dsb_import
 if (decl(ruleOf(".dsb_tabpane[hidden]"), "display") !== "none") errors.push("R3 缺 .dsb_tabpane[hidden] { display: none }（未选中的页签面板必须隐藏）");
 if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约 + 页签结构（自滚动、两级吸顶、工具栏等高不折行、未选页签隐藏）");
 
+// ── R4：会话页头部的可读性（浅色壳；2026-12-21 用户反馈：亮色外观下顶部「对话 / 上下文 / 编队」
+// 不清晰）。实测任何皮肤下页签文字都直接压在「背景图 + 薄纱」上，底色亮度约 0.4——最糟的中间调，
+// 选中页签的对比度只有 1.2–2.0:1（小字要求 4.5:1）。判据：
+//   1) 浅色壳门控下，会话页头部（槽出口 [data-slot="conversation.header"] 的直接子 header）有
+//      承托面：非透明底色 + backdrop-filter，把花哨的图平均成稳定的浅底；
+//   2) 该头部里的页签文字用 color-mix 把主色（选中）/ 三级文字色（未选中）混入一级文字色——
+//      混出来的颜色够不够深，由 verify-color 的数值守卫按最坏情况把关；
+//   3) 同锚点的规则都必须带浅色壳门控（深色壳的文字是浅色、本就清晰，不动）。──
+const HEADER_ANCHOR = '[data-slot="conversation.header"] > header';
+const headerRules = rules.filter((r) => r.selector.includes(HEADER_ANCHOR));
+const headerSurface = headerRules.find((r) => r.selector === `${LIGHT_GATE} ${HEADER_ANCHOR}`);
+if (!headerSurface) errors.push(`R4 会话页头部承托面缺失：需 ${LIGHT_GATE} ${HEADER_ANCHOR}`);
+else {
+	const bg = decl(headerSurface.body, "background");
+	if (bg === null || /^(transparent|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/.test(bg)) errors.push("R4 会话页头部承托面须有非透明底色");
+	if (!decl(headerSurface.body, "backdrop-filter")?.includes("blur")) errors.push("R4 会话页头部承托面须带 backdrop-filter: blur（把背景图平均掉）");
+}
+for (const [state, token] of [["true", "--dsw-alias-state-business-primary"], ["false", "--dsw-alias-label-tertiary"]]) {
+	const hit = headerRules.find((r) => r.selector.startsWith(`${LIGHT_GATE} ${HEADER_ANCHOR} `) && r.selector.includes(`[aria-selected="${state}"]`));
+	const color = hit ? decl(hit.body, "color") : null;
+	if (!color || !color.startsWith("color-mix(in srgb") || !color.includes(`var(${token})`) || !color.includes("var(--dsw-alias-label-primary)")) {
+		errors.push(`R4 页签文字（aria-selected=${state}）须为 color-mix(in srgb, var(${token}) N%, var(--dsw-alias-label-primary))`);
+	}
+}
+const ungatedHeader = headerRules.filter((r) => !r.selector.startsWith(LIGHT_GATE));
+if (ungatedHeader.length > 0) errors.push(`R4 会话页头部的规则必须带浅色壳门控（深色壳不动）：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
+if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（浅色壳承托面 + 页签文字混深色墨 + 深色壳不套用）");
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);
   process.exit(1);

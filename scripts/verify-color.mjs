@@ -125,6 +125,47 @@ for (const [name, colors] of [["hsl 清单", manifest], ["hex 清单", { backgro
 }
 if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 颜色");
 
+// ── 6. [V9] R4 页签文字的混色比例：按最坏情况算出的对比度必须达标（小字 AA ≥ 4.5:1）──
+// 承托面是「白色半透明盖在背景图上」：在 sRGB 空间按 alpha 合成再换算亮度。最坏情况取三样：
+// 背景图最暗的图块（亮度 0.13）、最亮的主色（#39E5E0，初音皮肤的原始 accent）、最浅的三级
+// 文字色（150,156,166）；一级文字色取官方浅色壳原值（30,35,41）。比例与 alpha 都从
+// skeleton.css 的 R4 规则里读，改了样式这里自动跟着算。
+{
+	const css = readFileSync(join(root, "src/client/skeleton.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+	const GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
+	const A = '[data-slot="conversation.header"] > header';
+	const rulesOf = (needle) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim().startsWith(GATE) && m[1].includes(needle)).map((m) => m[2]);
+	const surface = rulesOf(A).find((b) => /background\s*:/.test(b) && /backdrop-filter\s*:/.test(b)) ?? "";
+	const alpha = Number(/background\s*:\s*rgb\(\s*255\s+255\s+255\s*\/\s*([\d.]+)\s*\)/.exec(surface)?.[1] ?? NaN);
+	const mixOf = (state) => {
+		const body = rulesOf(`[aria-selected="${state}"]`).find((b) => /color\s*:\s*color-mix/.test(b)) ?? "";
+		const m = /color\s*:\s*color-mix\(\s*in srgb\s*,\s*var\([^)]+\)\s+(\d+)%\s*,\s*var\(--dsw-alias-label-primary\)\s*\)/.exec(body);
+		return m ? Number(m[1]) / 100 : NaN;
+	};
+	// sRGB 分量（0–1）→ 亮度；lin8 处理 0–255 的颜色分量（本守卫第一版把 0–1 的合成结果喂给了 lin8，
+	// 底色亮度算成接近 0——量纲不同的两个入口必须分开命名）
+	const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+	const lin8 = (c) => lin(c / 255);
+	const srgbOf = (L) => (L <= 0.0031308 ? L * 12.92 : 1.055 * L ** (1 / 2.4) - 0.055);
+	const lum = ([r, g, b]) => 0.2126 * lin8(r) + 0.7152 * lin8(g) + 0.0722 * lin8(b);
+	const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+	const INK = [30, 35, 41];
+	const mix = (token, p) => token.map((v, i) => p * v + (1 - p) * INK[i]);
+	if (!(alpha > 0) || alpha >= 1) errors.push(`[V9] R4 承托面 alpha 读不到或不在 (0,1)：${alpha}`);
+	else {
+		const bandDark = lin(srgbOf(0.13) * (1 - alpha) + alpha); // 盖在最暗的图块上（亮度 0.13）
+		const bandMid = lin(srgbOf(0.4) * (1 - alpha) + alpha); // 盖在中亮图块上（亮度 0.4，实测中位数）
+		for (const [label, state, token] of [["选中（最亮主色）", "true", [57, 229, 224]], ["未选中（最浅三级色）", "false", [150, 156, 166]]]) {
+			const p = mixOf(state);
+			if (!(p >= 0 && p <= 1)) { errors.push(`[V9] R4 页签文字 aria-selected=${state} 的混色比例读不到`); continue; }
+			const c = lum(mix(token, p));
+			const cd = contrast(c, bandDark), cm = contrast(c, bandMid);
+			if (cm < 4.5 || cd < 4.5) errors.push(`[V9] R4 页签文字${label}对比度不达标：中亮底 ${cm.toFixed(2)}:1、最暗底 ${cd.toFixed(2)}:1（要求 ≥ 4.5）`);
+			else pass(`R4 页签文字${label}：中亮底 ${cm.toFixed(1)}:1、最暗底 ${cd.toFixed(1)}:1（承托面 alpha ${alpha}，混色 ${(p * 100).toFixed(0)}%）`);
+		}
+	}
+}
+
 if (errors.length > 0) {
 	for (const e of errors) console.error(`[V8] verify-color: ${e}`);
 	process.exit(1);

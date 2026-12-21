@@ -89,6 +89,33 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="side
   --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
 }
 
+/* 会话页头部的可读性（浅色壳；用户反馈 2026-12-21：亮色外观下顶部的「对话 / 上下文 / 编队」
+ * 不清晰，换哪张皮肤都一样）。实测这块头部没有任何承托，页签文字直接压在「背景图 + 薄纱」上，
+ * 底色亮度约 0.4——最糟的中间调，深字浅字都拉不开；选中页签的对比度只有 1.2–2.0:1（小字要求
+ * 4.5:1）。两步修：
+ *   1) 给头部加一层白色半透明承托 + 毛玻璃，把花哨的图平均成稳定的浅底（与消息气泡、输入框
+ *      同属浅色面）。alpha 与最坏情况（最暗图块上仍有 ≥ 4.5:1）由 verify-color 的 V9 按本规则算；
+ *   2) 页签文字改成「主色 / 三级文字色 混 一级文字色」：保留一点皮肤色调，但保证足够深——
+ *      亮色壳的主色本就是按纯白底推导的（初音的青绿在纯白上也只有 2.6:1）。
+ * 锚定槽出口 [data-slot="conversation.header"] 的直接子 header（会话页头部：标题行 + 页签行）；
+ * 插槽名是宿主的扩展面，比 CSS Modules 哈希类名稳定。深色壳的文字是浅色、本就清晰，不套用。
+ * 守卫：verify-skeleton R4 + verify-color V9。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header {
+  background: rgb(255 255 255 / 0.72);
+  /* 极淡的分隔线：让承托面的下边缘读作「头部的底边」，而不是一条生硬的切口。 */
+  border-bottom: 1px solid rgb(15 17 21 / 0.06);
+  -webkit-backdrop-filter: blur(24px) saturate(1.15);
+  backdrop-filter: blur(24px) saturate(1.15);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"],
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"] > span {
+  color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, var(--dsw-alias-label-primary));
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"],
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"] > span {
+  color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 40%, var(--dsw-alias-label-primary));
+}
+
 /* 首页：hero scrim，左重右透 */
 html[data-dsb-on] .dsb_scrim:not(:has([data-conversation-scroll])) {
   background-image: linear-gradient(90deg, var(--dsb-hero-1) 0%, var(--dsb-hero-2) 50%, var(--dsb-hero-3) 84%, transparent 100%);
