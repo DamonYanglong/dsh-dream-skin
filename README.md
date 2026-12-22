@@ -8,7 +8,7 @@
 工程范式从「CDP 注入」迁移到「DSH 插件体系」——无调试端口、无 app 改写，
 安装即组合，卸载即还原。
 
-**状态：v0.5.0（开发分支待确认发布）**（移除透出度滑杆收敛为黄金预设，修复焦点/明暗兜底色/整图读盘缺陷，并升级浅色壳对比度、代码托底、左构图镜像与市场防重导入；方案见 [docs/PLAN-0.5.md](docs/PLAN-0.5.md)）。
+**状态：v0.5.0**（移除透出度滑杆回归高透黄金预设，明暗双壳侧栏/会话顶栏毛玻璃与首页/对话双态 Scrim 对齐，修复焦点/明暗兜底色/整图读盘/插件市场穿透缺陷；详见 [CHANGELOG.md](CHANGELOG.md) 与 [docs/PLAN-0.5.md](docs/PLAN-0.5.md)）。
 
 ## 功能
 
@@ -18,11 +18,11 @@
 | **皮肤市场** | 独立页签，内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索，滚到底自动加载），显示「使用中 / 已导入」角标，点击已导入同版本直接切换，新版本原地更新 |
 | ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录，自动过滤 macOS `__MACOSX/` 与 `._*`）与 zcode-dream-skin 主题包，颜色统一归一 |
 | 画布 | `cover` + 显式作者焦点优先（缺省走上游 `analyzeArt` 兴趣中心检测）锚定构图；新图预解码后原子提交（无闪） |
-| scrim | 首页高透看图 + 会话页局部托字双态渐变（`:has([data-conversation-scroll])`，左构图 `fx < 0.42` 自动 `270deg` 镜像），系数 `0.24` |
+| scrim | 首页高透看图 + 会话页局部托字双态渐变（`:has([data-phase="active"])`，左构图 `fx < 0.42` 自动 `270deg` 镜像），系数 `0.24` |
 | 侧栏 | 明暗对称分壳毛玻璃纱（浅壳主题浅调清亮纱 `0.44` 双层≈69% / 暗壳午夜暗调纱 `0.42` 双层≈66%）+ `blur(24px) saturate(1.15)` |
 | 语义色与代码托底 | 文字/边框/强调/链接/滚动条按主题调色板重绑（浅色壳 `brand/link` 按 WCAG 相对亮度 `≤ 0.045` 封顶）；代码块与行内代码稳底托护 |
-| 明暗双壳 | 跟随 DSH 外观偏好，scrim/材质/侧栏各出双套；切换主题即重绑覆盖层 |
-| 设置页保留官方 | 材质半透明只作用于 `#root`，设置面板/菜单 portal 在外保持官方不透明 |
+| 明暗双壳 | 跟随 DSH 外观偏好，响应式根兜底色、会话顶栏毛玻璃、Scrim 与侧栏自动切换；切换主题即重绑覆盖层 |
+| 设置与插件市场保留官方 | 材质半透明只作用于 `#root`（设置面板/菜单 portal 在外保持官方不透明）；`#root` 内的右栏、插件管理与插件市场恢复官方不透明实底 |
 | 完整还原 | 选「官方默认」或禁用插件 = 移除覆盖层、清空画布变量、撤滤镜，零残留 |
 
 ## 工作原理（一句话版）
@@ -36,7 +36,7 @@ volatile Config `theme` 字段经官方 settings 边界持久化（`visibility` 
 ## 安装
 
 - **本地目录**（开发）：DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`（link 形态）。
-- **npm（已发布基线）**：`dsh-dream-skin-gallery@0.4.2`（`0.5.0` 本地打包待确认发布）—— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery`。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
+- **npm**：`dsh-dream-skin-gallery@0.5.0` —— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery@0.5.0`（24 小时内的新版本需写明版本号 `@0.5.0`）。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
 - **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
 - 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
   `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。
@@ -63,6 +63,7 @@ node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E �
 
 | 文件 | 内容 |
 |---|---|
+| [docs/PLAN-0.5.md](docs/PLAN-0.5.md) | 0.5.0 改造方案：去滑杆高透黄金预设、缺陷修复与体验升级 |
 | [docs/PLAN-0.4.md](docs/PLAN-0.4.md) | 0.4 冲刺计划：DoD 验收表（含实测证据）、关键事实、进度日志 |
 | [docs/DESIGN.md](docs/DESIGN.md) | 设计文档：架构、主题管线、token 映射、里程碑、风险 |
 | [docs/M3-DESIGN.md](docs/M3-DESIGN.md) | 工程化加固（守卫/模块化/分发）与 P0 已知问题的根因记录 |
@@ -79,7 +80,7 @@ node scripts/shot.mjs <port> /tmp/shot.png --theme gothic-void-crusade   # E2E �
 - **M2** ✅ 构建管线 + 主题移植 + 设置行切换 + 面板
 - **M3** ✅ 守卫测试族 + 模块化源码 + 分发就绪
 - **0.4** ✅ P0 修复 + DreamSkin.cc 市场 + 侧栏毛玻璃 + E2E 工具链
-- **M4** npm 发布 + market 索引条目（待作者账号）
+- **0.5** ✅ 去滑杆高透黄金预设 + 明暗双壳毛玻璃对齐 + 市场角标与工程加固
 
 ## License
 
