@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0（2026-12-22）
+- **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设与明暗对称体验。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰、深色壳 `baseTone` 微提色相至午夜暗调（`L=6.8%, sat×0.75`）；明暗侧栏对称采用通透毛玻璃纱（浅壳 `0.44` 双层≈69%、暗壳 `0.42` 双层≈66%）；Scrim 以 `[data-phase="active"]` 精准区分**首页全透看图态**与**会话阅读局部托字双态**；会话页头部仅在激活会话态显示，且浅色壳顶栏改用与左边栏同源的 `rgb(var(--dsb-l-rgb) / 0.70)` 毛玻璃消除色温割裂、深色壳对称补齐暗调毛玻璃（`R4`），首页空态恢复官方透明通顶；右栏双壳对称恢复官方实底（`R1`）。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
+- **修复：作者标定焦点 `fx / fy` 被 `detectInterestCenter` 无条件覆盖的死代码缺陷。** 当源清单显式给出合法数值时落盘 `focusExplicit: true` 并直接跳过 96×96 Canvas 扫描；无显式焦点时落盘 `fx: null, fy: null, focusExplicit: false` 并回退自动检测；兼容旧 `skin.json`（无 `focusExplicit` 字段时，非默认 `(0.5, 0.5)` 视为显式焦点）。
+- **修复：在线切换 DSH 明/暗外观时 `html` 兜底色不跟随，并清理孤儿 `.dsb_scrim` 与 `--dsb-hero-1..3`。** 移除 `applyTheme` 对 `html` 的内联 `background-color` 写入，改用 `skeleton.css` 中基于 `:has(body[data-ds-dark-theme])` 的响应式兜底规则。
+- **修复：`/list` 路由整图读盘 I/O 放大。** `indexBuiltins()` 与 `listSkins()` 改用单次 `stat(imagePath)` 的 `st.size` 与 `st.mtimeMs` 生成版本号 `rev`。
+- **体验：浅色壳 `brand` / `--dsw-alias-link` 按 WCAG 相对亮度封顶（`≤ 0.045`）。** 避免青/绿/黄色相（绿色权重占 71.5%）在半透明浅底发虚。
+- **体验：代码块与行内代码稳底托护。** 高透预设下暗壳赋予 `rgb(var(--dsb-d-rgb) / 0.52)`、浅壳赋予 `rgb(255 255 255 / 0.74)` 衬底与细边框，行内代码文字收敛至 `--dsw-alias-label-primary`（不动 `pre > code` 语法高亮）。
+- **体验：左构图人物横向 Scrim 自动镜像。** 水平焦点 `fx < 0.42` 时横向 `task-shade` 自动由 `90deg`（左重右透）切换为 `270deg`（右重左透），避免压暗左侧主体。
+- **体验：皮肤市场「使用中 / 已导入」角标与防重复克隆。** 精确匹配同 `versionId` 的已导入卡片点击直接免下载切换并提示；市场同 `sourceId` 更新版本时原地覆盖既有目录（旧扩展名图片同步清理），不追加 `-2` / `-3` 副本。
+- **兼容：本地 `/import` 颜色统一归一与 macOS ZIP 资源叉过滤。** `/import` 接入 `normColors(body.colors)`；客户端透传完整 10 项 `colors` 字段并过滤 `__MACOSX/` 与 `._*`；Node 端 `readZipEntries` 支持剥离安全单层顶层目录并拦截 `..`、绝对路径、盘符、`__MACOSX/` 与 `._*`。
+- **修复：插件管理与插件市场界面浮层/吸顶栏半透明穿透叠字。** 插件管理页与 `dshmarket` 渲染在 `#root` 内，其任务下拉浮层、详情框与吸顶筛选头消费 `bg-layer-*` / `bg-base`，此前被透明化后压在实心白底卡片上严重叠字。现对齐设置弹窗与右栏思路，在 `div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"])`、`div:has(> [data-slot="main"][data-plugin="dshmarket"])` 与 `[data-plugin="dshmarket"]` 上将明暗双壳四个材质 token 与主栏底色恢复为官方不透明原值（守卫：`verify-skeleton` R5）。
+- **守卫**：`verify-skeleton` 升级 `R1`（右栏双壳官方实底）、`R4`（会话头部双壳毛玻璃承托），新增 `R5`（插件管理与插件市场双壳官方实底）与 `R6`（首页/会话双态 Scrim）；`verify-inline` 适配响应式 `html` 兜底规则校验；`verify-color` 新增 `[V10]` 全色相（`0°/60°/120°/180°/240°/300°`）浅色壳 `brand` 亮度封顶断言；`smoke-test` 同步覆盖无滑杆渲染、历史 `visibility` 兼容、显式焦点优先、`fx < 0.42` 镜像 `270deg` 与市场卡片角标/免下载切换。
+
 ## 0.4.2（2026-12-21）
 - **修复：亮色外观下会话页顶部的页签（对话 / 上下文 / 编队 等）不清晰，换哪张皮肤都一样。** 会话页头部
   （标题行 + 页签行）此前没有任何承托，文字直接压在「背景图 + 薄纱」上，实测这块底色亮度约 0.4——最糟的

@@ -1,8 +1,9 @@
 /*
  * 55-gallery.js — DreamSkin.cc 皮肤市场（「皮肤市场」页签的内容，面板内嵌组件）。
- * 职责：createGallerySection(d)（d = { react, t }）返回 GallerySection({ active, onImported })：
- *   吸顶工具栏（第二级，停在页签栏之下）+ 列表（分页/排序/搜索）+ 缩略图网格 + 点击一键导入
- *   （经 Host 代理下载落盘后回调 onImported(manifest)，由面板刷新导入表并选中）。
+ * 职责：createGallerySection(d)（d = { react, t }）返回
+ *   GallerySection({ active, importedList, activeTheme, onImported, onPickExisting })：
+ *   吸顶工具栏（第二级，停在页签栏之下）+ 列表（分页/排序/搜索）+ 缩略图网格 + 已导入/使用中角标
+ *   + 点击一键导入或免下载直接切换已安装同版本皮肤。
  *   挂载与加载：面板始终挂载本组件（切走只是隐藏），所以已翻到的卡片不丢；首次被激活才发
  *   第一个请求，切走再切回、筛选没变就不重新加载。
  *   滚动交互（2026-12-18）：滚到列表尾部自动取下一页（按钮兜底）；首屏失败清空并给「重试」；
@@ -19,7 +20,7 @@ function createGallerySection(d) {
 	/** 哨兵提前量：距面板视口底部还有这么远就开始取下一页。 */
 	const SENTINEL_MARGIN = "0px 0px 320px";
 
-	function GallerySection({ active, onImported }) {
+	function GallerySection({ active, importedList = [], activeTheme = "off", onImported, onPickExisting }) {
 		const [items, setItems] = react.useState([]);
 		const [total, setTotal] = react.useState(0);
 		const [loading, setLoading] = react.useState(false);
@@ -102,8 +103,19 @@ function createGallerySection(d) {
 			return () => observer.disconnect();
 		}, [active, items.length, total, loading, error]);
 
+		const matchOf = (item) => {
+			const exact = importedList.find((m) => m?.versionId && m.versionId === item.id) ?? null;
+			const owned = exact ?? (item.themeId ? importedList.find((m) => m?.sourceId && m.sourceId === item.themeId) ?? null : null);
+			return { exact, owned, isActive: Boolean(owned && activeTheme === owned.id) };
+		};
+
 		const importOne = async (item) => {
 			if (importing !== null) return;
+			const { exact } = matchOf(item);
+			if (exact) {
+				onPickExisting?.(exact);
+				return;
+			}
 			setImporting(item.id);
 			setError(null);
 			try {
@@ -146,18 +158,28 @@ function createGallerySection(d) {
 		);
 		/** 点卡片即导入并应用——这条提示必须留在手边，是整个区块最重要的操作说明。 */
 		const hint = el("div", { className: "dsb_cardHint dsb_galleryHint" }, d.t("panel.gallery.hint"));
-		const cards = items.map((item) =>
-			el(
+		const cards = items.map((item) => {
+			const { owned, isActive } = matchOf(item);
+			const cls = ["dsb_gCard"];
+			if (isActive) cls.push("dsb_gCardActive");
+			if (importing === item.id) cls.push("dsb_busy");
+			const badge = isActive
+				? el("span", { className: "dsb_gBadge dsb_gBadgeActive" }, d.t("panel.gallery.active"))
+				: owned
+					? el("span", { className: "dsb_gBadge" }, d.t("panel.gallery.installed"))
+					: null;
+			return el(
 				"button",
 				{
 					key: item.id,
 					type: "button",
-					className: importing === item.id ? "dsb_gCard dsb_busy" : "dsb_gCard",
+					className: cls.join(" "),
 					disabled: importing !== null,
 					title: `${item.name} · ${item.author ?? ""} · ${item.license ?? ""}`,
 					onClick: () => void importOne(item),
 				},
 				el("img", { className: "dsb_gThumb", src: item.thumb, alt: "", loading: "lazy" }),
+				badge,
 				el("div", { className: "dsb_cardName" }, item.name),
 				el(
 					"div",
@@ -165,8 +187,8 @@ function createGallerySection(d) {
 					`${item.author ?? "?"} · ${item.license ?? ""}${item.downloads ? ` · ${item.downloads}${d.t("panel.gallery.downloads")}` : ""}`,
 				),
 				importing === item.id ? el("div", { className: "dsb_gBusy" }, d.t("panel.gallery.importing")) : null,
-			),
-		);
+			);
+		});
 		/** 首屏就失败：一张卡片都没有，除了错误文案还必须有重试入口（上游偶发失败，
 		 *  此前只能靠改排序触发重新加载）。 */
 		const failedFirst = error !== null && items.length === 0;

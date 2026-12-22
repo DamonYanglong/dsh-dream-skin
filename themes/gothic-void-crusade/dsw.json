@@ -3,19 +3,19 @@
   "tokens": {
     "--dsw-alias-bg-base": {
       "light": "var(--dsw-static-neutral-bluish-00)",
-      "dark": "color-mix(in srgb, #0d0d0e 62%, transparent)"
+      "dark": "color-mix(in srgb, #0d0d0e 6%, transparent)"
     },
     "--dsw-alias-bg-layer-1": {
       "light": "var(--dsw-static-neutral-bluish-00)",
-      "dark": "color-mix(in srgb, #0d0d0e 62%, transparent)"
+      "dark": "color-mix(in srgb, #0d0d0e 16%, transparent)"
     },
     "--dsw-alias-bg-layer-2": {
       "light": "var(--dsw-static-neutral-bluish-00)",
-      "dark": "color-mix(in srgb, #0d0d0e 72%, transparent)"
+      "dark": "color-mix(in srgb, #0d0d0e 24%, transparent)"
     },
     "--dsw-alias-bg-layer-3": {
       "light": "var(--dsw-static-neutral-bluish-00)",
-      "dark": "color-mix(in srgb, #0d0d0e 82%, transparent)"
+      "dark": "color-mix(in srgb, #0d0d0e 34%, transparent)"
     },
     "--dsw-alias-label-primary": {
       "light": "var(--dsw-static-neutral-bluish-1000)",

@@ -19,7 +19,7 @@ const source = readFileSync(join(root, "src/client/20-color.js"), "utf8");
 const sandbox = {};
 vm.createContext(sandbox);
 /** 模块是「构建期内联、零 import/export」的平铺脚本：求值后按名取函数。 */
-const { parseColorToRgb, deriveTokens } = vm.runInContext(`${source}\n;({ parseColorToRgb, deriveTokens })`, sandbox, { filename: "20-color.js" });
+const { parseColorToRgb, deriveTokens, relLum } = vm.runInContext(`${source}\n;({ parseColorToRgb, deriveTokens, relLum })`, sandbox, { filename: "20-color.js" });
 
 const errors = [];
 const pass = (msg) => console.log(`  PASS ${msg}`);
@@ -133,10 +133,10 @@ if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 
 {
 	const css = readFileSync(join(root, "src/client/skeleton.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 	const GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
-	const A = '[data-slot="conversation.header"] > header';
+	const A = '[data-phase="active"] [data-slot="conversation.header"] > header';
 	const rulesOf = (needle) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim().startsWith(GATE) && m[1].includes(needle)).map((m) => m[2]);
 	const surface = rulesOf(A).find((b) => /background\s*:/.test(b) && /backdrop-filter\s*:/.test(b)) ?? "";
-	const alpha = Number(/background\s*:\s*rgb\(\s*255\s+255\s+255\s*\/\s*([\d.]+)\s*\)/.exec(surface)?.[1] ?? NaN);
+	const alpha = Number(/background\s*:\s*rgb\(\s*(?:255\s+255\s+255|var\(--dsb-l-rgb\))\s*\/\s*([\d.]+)\s*\)/.exec(surface)?.[1] ?? NaN);
 	const mixOf = (state) => {
 		const body = rulesOf(`[aria-selected="${state}"]`).find((b) => /color\s*:\s*color-mix/.test(b)) ?? "";
 		const m = /color\s*:\s*color-mix\(\s*in srgb\s*,\s*var\([^)]+\)\s+(\d+)%\s*,\s*var\(--dsw-alias-label-primary\)\s*\)/.exec(body);
@@ -153,8 +153,10 @@ if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 
 	const mix = (token, p) => token.map((v, i) => p * v + (1 - p) * INK[i]);
 	if (!(alpha > 0) || alpha >= 1) errors.push(`[V9] R4 承托面 alpha 读不到或不在 (0,1)：${alpha}`);
 	else {
-		const bandDark = lin(srgbOf(0.13) * (1 - alpha) + alpha); // 盖在最暗的图块上（亮度 0.13）
-		const bandMid = lin(srgbOf(0.4) * (1 - alpha) + alpha); // 盖在中亮图块上（亮度 0.4，实测中位数）
+		// --dsb-l-rgb 最坏浅调（L=97% 或内置 gothic 248 243 230）的 sRGB 下界约 0.95（比纯白 1.0 更保守）
+		const tintSrgb = surface.includes("var(--dsb-l-rgb)") ? 0.95 : 1;
+		const bandDark = lin(srgbOf(0.13) * (1 - alpha) + tintSrgb * alpha); // 盖在最暗的图块上（亮度 0.13）
+		const bandMid = lin(srgbOf(0.4) * (1 - alpha) + tintSrgb * alpha); // 盖在中亮图块上（亮度 0.4，实测中位数）
 		for (const [label, state, token] of [["选中（最亮主色）", "true", [57, 229, 224]], ["未选中（最浅三级色）", "false", [150, 156, 166]]]) {
 			const p = mixOf(state);
 			if (!(p >= 0 && p <= 1)) { errors.push(`[V9] R4 页签文字 aria-selected=${state} 的混色比例读不到`); continue; }
@@ -163,6 +165,35 @@ if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 
 			if (cm < 4.5 || cd < 4.5) errors.push(`[V9] R4 页签文字${label}对比度不达标：中亮底 ${cm.toFixed(2)}:1、最暗底 ${cd.toFixed(2)}:1（要求 ≥ 4.5）`);
 			else pass(`R4 页签文字${label}：中亮底 ${cm.toFixed(1)}:1、最暗底 ${cd.toFixed(1)}:1（承托面 alpha ${alpha}，混色 ${(p * 100).toFixed(0)}%）`);
 		}
+	}
+}
+
+// ── 7. [V10] 全色相浅色壳 brand/link 相对亮度封顶（防青/绿/黄皮肤在浅底发虚）──
+{
+	const contrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+	const hues = [0, 60, 120, 180, 240, 300];
+	let minMid = Infinity;
+	let minLight = Infinity;
+	let maxLumSeen = 0;
+	for (const hue of hues) {
+		const accent = `hsl(${hue} 90% 60%)`;
+		const t = deriveTokens({ background: "#eef2f6", accent }, [238, 242, 246]);
+		const brandLight = t["--dsw-alias-state-business-primary"].light;
+		const linkLight = t["--dsw-alias-link"].light;
+		if (brandLight !== linkLight) errors.push(`[V10] 色相 ${hue}° 的 brand 与 link 浅壳值不一致: ${brandLight} vs ${linkLight}`);
+		const rgb = parseColorToRgb(brandLight);
+		if (!rgb) { errors.push(`[V10] 色相 ${hue}° 的浅壳 brand 无法解析: ${brandLight}`); continue; }
+		const L = relLum(rgb);
+		maxLumSeen = Math.max(maxLumSeen, L);
+		const cMid = contrast(L, 0.30);
+		const cLight = contrast(L, 0.74);
+		minMid = Math.min(minMid, cMid);
+		minLight = Math.min(minLight, cLight);
+		if (L > 0.045) errors.push(`[V10] 色相 ${hue}° 浅壳 brand=${brandLight} 相对亮度 ${L.toFixed(4)} > 0.045`);
+		if (cMid < 3.6 || cLight < 8.0) errors.push(`[V10] 色相 ${hue}° 浅壳 brand=${brandLight} 对比度不足（0.30 底 ${cMid.toFixed(2)}:1、0.74 底 ${cLight.toFixed(2)}:1）`);
+	}
+	if (!errors.some((e) => e.startsWith("[V10]"))) {
+		pass(`全色相 (${hues.join("/")}) 浅壳 brand 亮度封顶 OK（maxLum=${maxLumSeen.toFixed(4)} ≤ 0.045，0.30 底 ≥ ${minMid.toFixed(2)}:1，0.74 底 ≥ ${minLight.toFixed(2)}:1）`);
 	}
 }
 

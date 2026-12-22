@@ -25,7 +25,7 @@
 /* ---- 画布架构（v32，Codex 同款）----
  * 背景三层（fade 纱 + shade 纱 + 艺术图）全部画在 body 的 CSS 背景上：
  * CSS 背景永不参与 hit-test（窗口拖拽区天然可用），也没有元素可堆叠。
- * 兜底色 = html background-color（applyTheme 内联，v34 防白闪）。 */
+ * 兜底色 = html 响应式背景色（随 body[data-ds-dark-theme] 自动切换，防白闪）。 */
 
 /* body/#root 透明守卫：官方 body 是不透明白底，会把负 z 层
  * （画布/纱/侧栏文字）全部盖住——皮肤开启时强制透明（v19 重写时
@@ -35,98 +35,160 @@ html[data-dsb-on] #root {
   background-color: transparent !important;
 }
 
-/* scrim 端点（暗壳）：底色 = colors.background 的主题暗调 */
+/* scrim 端点与响应式根兜底色（暗壳 · 首页看图默认态）：高透鲜亮，仅保留轻柔底部收边 */
 html[data-dsb-on]:has(body[data-ds-dark-theme]) {
-  --dsb-hero-1: rgb(var(--dsb-d-rgb) / calc(0.90 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-2: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-3: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
+  background-color: rgb(var(--dsb-d-rgb)) !important;
+  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(0.84 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
 }
 
-/* scrim 端点（浅壳）：底色 = 主题浅调 */
+/* scrim 端点与响应式根兜底色（浅壳 · 首页看图默认态）：清亮浅调（L=97%），全画幅通透不发灰 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
-  --dsb-hero-1: rgb(var(--dsb-l-rgb) / calc(0.96 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-2: rgb(var(--dsb-l-rgb) / calc(0.82 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-3: rgb(var(--dsb-l-rgb) / calc(0.20 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.78 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.68 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.40 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
+  background-color: rgb(var(--dsb-l-rgb)) !important;
+  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(0.72 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.02 * var(--dsb-scrim-k, 0.24)));
 }
 
-/* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*
- * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在
- * #root 内，内容直接垫在背景图上、看不清（用户反馈 2026-12-18）。锚定右栏整列
- * （槽出口 [data-slot="rightbar"] 的父元素；与下方左侧栏规则一样以槽出口定位），
- * 把四个材质 token 恢复
- * 为官方浅色壳原值。规则落在 #root 的后代上，按继承关系生效，与构建期追加的
- * #root 材质规则的书写顺序无关。深色壳刻意不动；守卫：verify-skeleton R1。 */
+/* 会话阅读双态 Scrim（对齐 AGY home vs chatColumn）：实测宿主在首页（data-phase="hero"）也预挂载了空的
+ * [data-conversation-scroll]，故以会话激活态 [data-phase="active"] 门控——首页全透看大图，进入激活会话后
+ * 仅在文字侧加重托字纱（暗壳防高光衣领/发丝吃白字，浅壳防深色星空吃黑字），人物焦点侧保持极薄高透。 */
+html[data-dsb-on]:has(body[data-ds-dark-theme]):has([data-phase="active"]) {
+  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.32 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.50 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.95 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.35 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(2.15 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(1.45 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.24)));
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])):has([data-phase="active"]) {
+  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.28 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.85 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.25 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(1.95 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(1.25 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.24)));
+}
+
+/* 右栏阅读面恢复官方材质（明暗双壳对称）：皮肤把 #root 内的 bg-base / bg-layer-*
+ * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在 #root 内，
+ * 内容直接垫在背景图高光或纹理上看不清。锚定右栏整列（槽出口 [data-slot="rightbar"] 的父元素），
+ * 明暗双壳分别恢复为官方浅色/深色原值。守卫：verify-skeleton R1。 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="rightbar"]) {
   --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
 }
-
-/* 左栏小字可读性（浅色壳）：浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝，
- * 而按浅底推导的二 / 三级文字是中灰——10px 的时间标签（每个会话右侧）对比度只有
- * 1.1:1，快捷键提示、「工作区」表头同理（用户反馈 2026-12-18）。在左栏列上把这三档
- * 文字改为「主题暗调混白」：暗调就是纱的本色，纱越深对比度越高，随皮肤变色而不写死
- * 灰。只作用于左栏列，主区的同档文字不变（那里是浅底）；一级文字不动以保留层次。
- * 深色壳的文字是浅色、本就清晰，不动。实测时间标签 1.1:1 → 约 3.3:1。守卫：R2。 */
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="sidebar"]) {
-  --dsw-alias-label-secondary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 90%, white);
-  --dsw-alias-label-tertiary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
-  --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="rightbar"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
 }
 
-/* 会话页头部的可读性（浅色壳；用户反馈 2026-12-21：亮色外观下顶部的「对话 / 上下文 / 编队」
- * 不清晰，换哪张皮肤都一样）。实测这块头部没有任何承托，页签文字直接压在「背景图 + 薄纱」上，
- * 底色亮度约 0.4——最糟的中间调，深字浅字都拉不开；选中页签的对比度只有 1.2–2.0:1（小字要求
- * 4.5:1）。两步修：
- *   1) 给头部加一层白色半透明承托 + 毛玻璃，把花哨的图平均成稳定的浅底（与消息气泡、输入框
- *      同属浅色面）。alpha 与最坏情况（最暗图块上仍有 ≥ 4.5:1）由 verify-color 的 V9 按本规则算；
- *   2) 页签文字改成「主色 / 三级文字色 混 一级文字色」：保留一点皮肤色调，但保证足够深——
- *      亮色壳的主色本就是按纯白底推导的（初音的青绿在纯白上也只有 2.6:1）。
- * 锚定槽出口 [data-slot="conversation.header"] 的直接子 header（会话页头部：标题行 + 页签行）；
- * 插槽名是宿主的扩展面，比 CSS Modules 哈希类名稳定。深色壳的文字是浅色、本就清晰，不套用。
+/* 左栏小字可读性与层次（浅色壳）：浅色壳左栏已升级为主题浅调清亮毛玻璃纱（双层 0.44 合成≈69%），
+ * 背后透出局部壁纸色彩时，按纯白底推导的中浅灰三级文字在深色图块上方仍易偏淡。
+ * 在左栏列上用「主题暗调混白」生成带主题色相的深灰墨（二级 76%、三级与说明 64%），
+ * 既与一级深色主字拉开柔和主次层级，又确保时间标签与工作区表头稳稳可读。深色壳不动。守卫：R2。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="sidebar"]) {
+  --dsw-alias-label-secondary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 76%, white);
+  --dsw-alias-label-tertiary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 64%, white);
+  --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 64%, white);
+}
+
+/* 会话页头部的可读性与同源毛玻璃（明暗双壳对称）：
+ *   1) 仅在激活会话态（[data-phase="active"]）显示顶栏毛玻璃承托——首页空态（data-phase="hero"）与官方
+ *      headerBlank 一致保持透明无底边，让壁纸直通窗口最顶沿，不切碎首页画面；
+ *   2) 浅色壳顶栏与左边栏统一采用同源主题浅调色 rgb(var(--dsb-l-rgb) / 0.70)（浓度对齐左栏双层 0.44 合成 68.6%），
+ *      消除纯白顶栏与冷调左栏在左上交界处的色温割裂；页签文字混入一级深墨保证 ≥ 4.5:1 AA 对比度；
+ *   3) 深色壳顶栏对称采用主题午夜暗调色 rgb(var(--dsb-d-rgb) / 0.62) + 同款毛玻璃。
  * 守卫：verify-skeleton R4 + verify-color V9。 */
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header {
-  background: rgb(255 255 255 / 0.72);
-  /* 极淡的分隔线：让承托面的下边缘读作「头部的底边」，而不是一条生硬的切口。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-phase="active"] [data-slot="conversation.header"] > header {
+  background: rgb(var(--dsb-l-rgb) / 0.70);
   border-bottom: 1px solid rgb(15 17 21 / 0.06);
   -webkit-backdrop-filter: blur(24px) saturate(1.15);
   backdrop-filter: blur(24px) saturate(1.15);
 }
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"],
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"] > span {
-  color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, var(--dsw-alias-label-primary));
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-phase="active"] [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"],
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-phase="active"] [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="true"] > span {
+  color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 28%, var(--dsw-alias-label-primary));
 }
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"],
-html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"] > span {
-  color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 40%, var(--dsw-alias-label-primary));
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-phase="active"] [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"],
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-phase="active"] [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"] > span {
+  color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 38%, var(--dsw-alias-label-primary));
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) [data-phase="active"] [data-slot="conversation.header"] > header {
+  background: rgb(var(--dsb-d-rgb) / 0.62);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(1.15);
+  backdrop-filter: blur(24px) saturate(1.15);
 }
 
-/* 首页：hero scrim，左重右透 */
-html[data-dsb-on] .dsb_scrim:not(:has([data-conversation-scroll])) {
-  background-image: linear-gradient(90deg, var(--dsb-hero-1) 0%, var(--dsb-hero-2) 50%, var(--dsb-hero-3) 84%, transparent 100%);
+/* 插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场「任务」浮层与吸顶栏
+ * 半透明穿透下方实心白卡片产生叠字）。插件页与 dshmarket 渲染在 #root 内，其浮层与吸顶头消费
+ * bg-layer-* / bg-base，而卡片消费未透明化的 --dsw-alias-settings-card-fill。对齐设置弹窗与
+ * R1 右栏思路，在两个主栏入口容器（槽出口 [data-slot="main"] 为 display:contents，取其父 div）
+ * 及 [data-plugin="dshmarket"] 上将明暗双壳四个材质 token 恢复为官方不透明原值，并给主栏容器
+ * 铺上实底 background-color。对话页与本皮肤面板不受影响。守卫：verify-skeleton R5。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"]),
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="main"][data-plugin="dshmarket"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+  background-color: var(--dsw-alias-bg-base);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-plugin="dshmarket"] {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"]),
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="main"][data-plugin="dshmarket"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
+  background-color: var(--dsw-alias-bg-base);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) [data-plugin="dshmarket"] {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
 }
 
-/* 对话页：task-fade（纵向收底）+ task-shade（横向文字列轻罩）。
- * 注意 :has 判据挂在 html（conversation 容器不是 scrim 的后代）*/
-html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
-  background-image:
-    linear-gradient(180deg, var(--dsb-fade-1) 0%, var(--dsb-fade-2) 32%, var(--dsb-fade-3) 68%, var(--dsb-fade-4) 100%),
-    linear-gradient(90deg, var(--dsb-shade-1) 0%, var(--dsb-shade-2) 48%, var(--dsb-shade-3) 100%);
+/* 代码块与行内代码稳底托护（0.5.0 高透黄金档下保持代码清晰可读；不动 pre > code 语法高亮色）。 */
+html[data-dsb-on]:has(body[data-ds-dark-theme]) #root pre {
+  background: rgb(var(--dsb-d-rgb) / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) #root :not(pre) > code {
+  background: rgb(var(--dsb-d-rgb) / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--dsw-alias-label-primary);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) #root pre {
+  background: rgb(255 255 255 / 0.74);
+  border: 1px solid rgb(15 17 21 / 0.08);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) #root :not(pre) > code {
+  background: rgb(255 255 255 / 0.74);
+  border: 1px solid rgb(15 17 21 / 0.08);
+  color: var(--dsw-alias-label-primary);
 }
 
 /* ---- 设置行（不挂 data-dsb-on 门控：off 态也要正常渲染；色值全走语义 token，
@@ -189,10 +251,9 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   font-size: var(--dsh-content-font-size, 14px);
 }
 
-/* 页签（2026-12-18 方案 A）：「我的皮肤」= 选择 + 当前皮肤的设置；「皮肤市场」= 浏览上千条
- * 远端皮肤。此前两者串在一条长页面里，市场一加载就把排在它后面的透出度滑杆越推越远
- * （无限列表的「够不到底部」问题）。页签栏是第一级吸顶，市场工具栏靠 --dsb-tabs-h 定位在
- * 第二级。通栏到面板内边距边缘，让滚动定位时有整条标题的观感。
+/* 页签（2026-12-18 方案 A）：「我的皮肤」= 已安装与导入管理；「皮肤市场」= 浏览上千条
+ * 远端皮肤。页签栏是第一级吸顶，市场工具栏靠 --dsb-tabs-h 定位在第二级。
+ * 通栏到面板内边距边缘，让滚动定位时有整条标题的观感。
  * 吸顶是相对滚动容器的「内容盒」定位的：top: 0 会停在面板上内边距之下 24px，那 24px 里会
  * 漏出从下面滚过的内容（实测）。所以向上偏移一个内边距、并把这段加进自身高度和上内边距，
  * 吸顶时正好从面板顶边盖到页签底边；工具栏停在页签底边（内容盒顶 + 页签可见高度）。 */
@@ -287,13 +348,6 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   background: var(--dsw-alias-interactive-bg-hover-danger, rgba(220, 38, 38, 0.12));
   border-radius: var(--dsw-radius-sm, 6px);
 }
-.dsb_panelSliders {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-  max-width: 420px;
-}
 .dsb_panelGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -369,22 +423,7 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   position: relative;
 }
 
-/* ---- 背景透出度滑杆 ---- */
-.dsb_panelSlider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 20px;
-  max-width: 420px;
-}
-.dsb_panelSliderLabel {
-  white-space: nowrap;
-  color: var(--dsw-alias-label-secondary);
-  font-size: var(--dsh-content-font-size, 14px);
-}
-
-/* 导入并应用后的提示：贴在面板视口底部（sticky bottom），滚到列表深处也看得见；带一个
- * 跳到「我的皮肤」去调透出度的入口，不自动跳页，保留用户的浏览位置。 */
+/* 导入或切换后的提示：贴在面板视口底部（sticky bottom），滚到列表深处也看得见。 */
 .dsb_notice {
   position: sticky;
   bottom: 12px;
@@ -424,32 +463,10 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   cursor: pointer;
 }
 
-/* 「当前皮肤」：滑杆紧跟所选的皮肤卡片，后面没有任何长列表，不需要翻过市场就够得着。 */
-.dsb_current {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--dsw-alias-border-l1);
-}
-.dsb_currentName {
-  font-size: 14px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsb_current .dsb_panelSlider {
-  margin-top: 4px;
-  max-width: 520px;
-}
-.dsb_panelSlider input[type="range"] {
-  flex: 1;
-  accent-color: var(--dsw-alias-state-business-primary);
-}
-
 /* ---- 侧栏毛玻璃（v0.4，zcode 同款 blur(24px) saturate(1.15)）----
  * 着色元素是 [data-slot="sidebar"] 的首个 div（sidebarCol，消费
  * --dsw-specific-sidebar-fill；CSS Modules 哈希类名不稳定，用结构选择器）。
- * 只加滤镜不改其底色——底色仍由 token 覆盖层按壳/透出度驱动。 */
+ * 只加滤镜不改其底色——底色仍由 token 覆盖层按明暗壳驱动。 */
 html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
   -webkit-backdrop-filter: blur(24px) saturate(1.15) !important;
   backdrop-filter: blur(24px) saturate(1.15) !important;
@@ -569,6 +586,36 @@ html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
 }
 .dsb_gCard.dsb_busy {
   opacity: 0.7;
+}
+.dsb_gCardActive {
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+.dsb_gBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  background: rgb(255 255 255 / 0.86);
+  border: 0.5px solid rgb(15 17 21 / 0.14);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) .dsb_gBadge:not(.dsb_gBadgeActive) {
+  background: rgb(var(--dsb-d-rgb) / 0.82);
+  border-color: rgb(255 255 255 / 0.18);
+}
+.dsb_gBadgeActive {
+  color: #fff;
+  background: var(--dsw-alias-state-business-primary);
+  border-color: transparent;
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) .dsb_gBadge.dsb_gBadgeActive {
+  color: rgb(var(--dsb-d-rgb));
 }
 .dsb_gThumb {
   width: 100%;

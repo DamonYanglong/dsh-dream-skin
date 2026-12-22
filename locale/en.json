@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Skin",
-    "description": "Background art and theme colors for the whole interface: built-in skins, one-click import from the DreamSkin.cc market, ZIP import, visibility and frosted-sidebar tuning."
+    "description": "Background art and theme colors for the whole interface: built-in skins, one-click import from the DreamSkin.cc market, ZIP import and frosted sidebar."
   },
   "panel.title": "Skin",
   "panel.label": "Skin",

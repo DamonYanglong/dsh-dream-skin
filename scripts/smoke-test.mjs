@@ -234,7 +234,7 @@ const fetchCalls = [];
 const extraThemes = [];
 /** 图库桩：可分页、可切失败（场景 10 用）。列表接口返回 { items, total }。 */
 const galleryStub = { items: [], total: 0, fail: false, calls: [] };
-const galleryItem = (n) => ({ id: `ver_${String(n).padStart(3, "0")}`, name: `皮肤 ${n}`, author: "作者", license: "MIT", downloads: n, thumb: `api/dsh-dream-skin-gallery/gallery-thumb?id=ver_${n}` });
+const galleryItem = (n) => ({ id: `ver_${String(n).padStart(3, "0")}`, themeId: `theme_${n}`, name: `皮肤 ${n}`, author: "作者", license: "MIT", downloads: n, thumb: `api/dsh-dream-skin-gallery/gallery-thumb?id=ver_${n}` });
 function fetchStub(path, init) {
 	fetchCalls.push({ path, init });
 	if (typeof path === "string" && path.endsWith("/gallery-import")) {
@@ -262,6 +262,16 @@ function fetchStub(path, init) {
 					image: "background.jpg",
 					rev: "807018-1700000000000",
 					colors: { background: "#cdd7e1", text: "hsl(225.2 6.8% 90.0%)", muted: "hsl(225.2 5.4% 72.0%)", accent: "hsl(27.4 59.8% 62.0%)", line: "hsl(27.4 59.8% 60% / 0.28)" },
+				},
+				{
+					id: "left-focus-skin",
+					name: "左构图皮肤",
+					fx: 0.25,
+					fy: 0.4,
+					focusExplicit: true,
+					image: "background.jpg",
+					rev: "1-2",
+					colors: { background: "#061B39", text: "#F2FDFF", muted: "#A9D5E8", accent: "#39E5E0" },
 				},
 			],
 		}),
@@ -437,19 +447,23 @@ assert.equal(htmlEl.attrs.get("data-dsb-on"), "", "canvas gate on");
 assert.equal(htmlEl.attrs.get("data-dsb-theme"), "gothic-void-crusade", "theme gate for scoped layer rules");
 const bodyBgImage = bodyEl.style.map.get("background-image");
 assert.ok(bodyBgImage && bodyBgImage.includes("#asset:plugins/dsh-dream-skin-gallery/assets/background-e84cc454728d.jpg"), "body background carries builtin art URL (Codex-parity CSS background layers)");
-assert.ok(bodyBgImage.includes("linear-gradient(180deg") && bodyBgImage.includes("linear-gradient(90deg"), "fade + shade scrim gradient layers present");
+assert.ok(bodyBgImage.includes("linear-gradient(180deg") && bodyBgImage.includes("linear-gradient(90deg"), "fade + shade scrim gradient layers present (fx=0.76 keeps 90deg)");
 assert.equal(bodyEl.style.map.get("background-size"), "100% 100%, 100% 100%, cover", "scrim layers full-bleed, art cover");
+assert.equal(bodyEl.style.map.get("background-position"), "50% 50%, 50% 50%, 76% 45%", "explicit author focus (76% 45%) honored over interest-center fallback");
+assert.equal(htmlEl.style.map.has("background-color"), false, "no inline html background-color (handled by responsive CSS rule)");
 assert.ok(overrideLayer, "override layer registered");
 assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].dark, "#f3ead7");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].light, "var(--dsw-static-neutral-bluish-1000)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-layer-1"], undefined, "material tokens NOT in global override (scoped to #root instead)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-base"], undefined);
-assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.344", "alpha ladder scaled by default visibility 75 (0.62×25/45)");
-assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.233", "light sidebar veil scales with visibility (0.55x25/45, v29 leftover base)");
-assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.456", "higher layers keep more opacity (0.82×25/45)");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "scrim strength has 0.35 readability floor at v=75");
-assert.ok(styleTags()[0].textContent.includes("calc(0.90 * var(--dsb-scrim-k"), "scrim endpoints consume the strength factor");
+assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "golden preset base alpha 0.060 (two nested full-screen frames stay ~88% clear)");
+assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.440", "golden preset light sidebar veil 0.440 (two layers ~68.6% frosted light tint)");
+assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.420", "golden preset dark sidebar veil 0.420 (two layers ~66.4% frosted midnight tint)");
+assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.340", "golden preset layer-3 alpha 0.340");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "golden preset scrim strength fixed at 0.240");
+assert.ok(styleTags()[0].textContent.includes("calc(0.10 * var(--dsb-scrim-k"), "scrim endpoints consume the strength factor");
+assert.equal(styleTags()[0].textContent.includes(".dsb_scrim"), false, "orphan .dsb_scrim rules removed");
 assert.ok(
 	styleTags()[0].textContent.includes("html[data-dsb-on]:has(body[data-ds-dark-theme]) #root {"),
 	"generic fallback layer rule covers imported theme ids (dark shell)",
@@ -485,21 +499,16 @@ windowStub.__dsb__.setTheme("nope");
 assert.deepEqual(formWrites, [{ field: "theme", value: "off" }], "debug handle writes valid ids only");
 formWrites.length = 0;
 
-// ---------- 场景 6b：透出度滑杆 → 即时预览 + 持久化写 ----------
-settingsValue = { theme: "gothic-void-crusade", visibility: 75 };
+// ---------- 场景 6b：0.5.0 移除透出度滑杆，历史 visibility 配置值被兼容忽略 ----------
+settingsValue = { theme: "gothic-void-crusade", visibility: 86, bgPosX: 39 };
 for (const fn of formListeners) fn();
-const slider = findNode(pageTree, (n) => n.type === "input" && n.props.type === "range");
-assert.ok(slider, "visibility slider rendered while a theme is active");
-slider.props.onChange({ target: { value: "90" } });
-assert.deepEqual(formWrites, [{ field: "visibility", value: 90 }], "slider persists through configForms");
-assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.138", "slider tunes alphas with 0.06 floor (0.62x10/45)");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "slider scales scrim with 0.35 readability floor");
-assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.500", "dark sidebar floor 0.5 at vis=90 (near-solid over pale art)");
-formWrites.length = 0;
-
-// ---------- 场景 6c：面板只保留透出度滑杆（v10 移除位置滑杆） ----------
+rerender(pageComponent);
 const sliders = [...allNodes(pageTree)].filter((n) => n.type === "input" && n.props.type === "range");
-assert.equal(sliders.length, 1, "visibility slider only");
+assert.equal(sliders.length, 0, "no range slider rendered in 0.5.0");
+assert.equal(findNode(pageTree, byClass("dsb_current")), null, "current slider section removed");
+assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "legacy visibility value ignored: base alpha stays at golden preset");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "legacy visibility value ignored: scrim stays at golden preset");
+assert.equal(formWrites.length, 0, "legacy visibility triggers no write");
 
 // ---------- 场景 7：切回 off → 完整还原 ----------
 settingsValue = { theme: "off" };
@@ -524,7 +533,7 @@ rerender(pageComponent); // setImportedList 触发的重渲染
 const grids2 = [...allNodes(pageTree)].filter((n) => n.props.className === "dsb_panelGrid" && Array.isArray(n.children));
 assert.equal(grids2.length, 2, "builtin grid + imported grid");
 const importedCards = grids2[1].children.filter((n) => n.type === "button");
-assert.equal(importedCards.length, 1, "whale card rendered");
+assert.equal(importedCards.length, 2, "whale card + left-focus card rendered");
 assert.equal(importedCards[0].children[1].children[0], "DeepSeek-鲸鱼娘", "imported card label");
 importedCards[0].props.onClick();
 assert.deepEqual(formWrites, [{ field: "theme", value: "codex-deepseek" }], "imported card picks via configForms");
@@ -534,21 +543,32 @@ for (const fn of formListeners) fn();
 await new Promise((resolve) => setImmediate(resolve)); // 预解码提交
 assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 const sidebarFill = overrideLayer.tokens["--dsw-specific-sidebar-fill"];
-assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))", "dark-shell sidebar veil: near-solid, zds 0.72-0.84 parity (v29)");
-assert.equal(sidebarFill.light, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 28%))", "light shell also uses dark-tone veil (dark sidebar + light content)");
+assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 42%))", "dark-shell sidebar veil: breathable frosted midnight tint symmetric with light shell");
+assert.equal(sidebarFill.light, "rgb(var(--dsb-l-rgb) / var(--dsb-a-side-l, 44%))", "light shell uses light-tone frosted veil matching bright canvas");
 const labels = overrideLayer.tokens["--dsw-alias-label-primary"];
 assert.equal(labels.dark, "hsl(225.2 6.8% 90.0%)", "dark shell passes the hsl source text through as-is (relLum 0.78 >= 0.5; hsl parsed since the 2026-12-18 fix)");
 assert.equal(labels.light, "hsl(210.0 5.0% 14.0%)", "light shell: too-bright source text (relLum 0.78 > 0.62) falls back to derived dark ink at 14.0% lightness");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-secondary"].dark, "hsl(225.2 5.4% 72.0%)", "hsl muted parses (relLum 0.47 >= 0.45) and passes through the dark shell");
 assert.ok(overrideLayer.tokens["--dsw-alias-state-business-primary"].dark.startsWith("hsl(27.4 "), "hsl accent parsed: brand hue from accent (27.4), not the bluish base hue (210)");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "scrim floor stays 0.35; sidebar readability is the sidebar token job (v15)");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "scrim strength stays at golden preset 0.240; sidebar readability is the sidebar token job (v15)");
 const dRgb = htmlEl.style.map.get("--dsb-d-rgb").split(" ").map(Number);
 const lRgb = htmlEl.style.map.get("--dsb-l-rgb").split(" ").map(Number);
-assert.ok(dRgb.every((v) => v < 30), "dark-shell scrim base is near-black of theme hue (no white wash)");
+assert.ok(dRgb.every((v) => v <= 36), "dark-shell scrim base is deep midnight tone of theme hue (no white wash)");
 assert.ok(lRgb.every((v) => v > 200), "light-shell scrim base is near-white of theme hue");
 assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin-gallery/asset?id=codex-deepseek&file=background.jpg&v="), "imported asset URL content-versioned for immutable caching");
 const objPos = bodyEl.style.map.get("background-position");
-assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "v22: scrim centered, art at detected interest center (fallback center in stub)");
+assert.equal(objPos, "50% 50%, 50% 50%, 50% 50%", "no explicit focus falls back to interest-center (stub center)");
+
+// ---------- 场景 9b：左构图显式焦点 → 优先于自动检测 + 横向 shade 自动镜像 270deg ----------
+settingsValue = { theme: "left-focus-skin" };
+for (const fn of formListeners) fn();
+await new Promise((resolve) => setImmediate(resolve));
+assert.equal(bodyEl.style.map.get("background-position"), "50% 50%, 50% 50%, 25% 40%", "explicit left focus applied without interest-center override");
+assert.ok(bodyEl.style.map.get("background-image").includes("linear-gradient(270deg"), "fx < 0.42 mirrors task-shade gradient to 270deg");
+// 还原回 codex-deepseek 供后续场景继续使用
+settingsValue = { theme: "codex-deepseek" };
+for (const fn of formListeners) fn();
+await new Promise((resolve) => setImmediate(resolve));
 
 // ---------- 场景 10：面板页签与皮肤市场（2026-12-18 方案 A：我的皮肤 / 皮肤市场分页签）----------
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -571,13 +591,11 @@ const gCardsNow = () => allButtons().filter((n) => String(n.props.className ?? "
 const textButton = (text) => allButtons().find((n) => n.children?.[0] === text);
 const progressText = () => [...allNodes(pageTree)].filter((n) => String(n.props.className ?? "").split(" ").includes("dsb_galleryCount")).map((n) => n.children?.[0]).join("|");
 const noticeNode = () => findNode(pageTree, byClass("dsb_notice"));
-const sliderShown = () => !!findNode(pageTree, byClass("dsb_panelSliders"));
 Object.assign(galleryStub, { items: Array.from({ length: 30 }, (_, i) => galleryItem(i + 1)), total: 30, fail: false, calls: [], imports: [] });
 rerender(pageComponent);
-// 默认页签 = 我的皮肤：滑杆在，市场未加载（进入市场页签才发第一个请求）
+// 默认页签 = 我的皮肤：无滑杆，市场未加载（进入市场页签才发第一个请求）
 assert.deepEqual(tabButtons().map((n) => n.children?.[0]), ["我的皮肤", "皮肤市场"], "two tabs: my skins / skin market");
 assert.deepEqual(tabSelected(), [true, false], "my skins tab selected by default");
-assert.ok(sliderShown(), "visibility slider lives on the default tab");
 assert.deepEqual(tabPanesHidden(), [false, true], "market pane is mounted but hidden on the my-skins tab (its state survives tab switches)");
 assert.equal(galleryStub.calls.length, 0, "market is lazy: no request until its tab is opened");
 // 切到市场 → 首次加载 24 张 + 进度
@@ -587,14 +605,12 @@ assert.deepEqual(tabSelected(), [false, true], "market tab selected");
 assert.equal(gCardsNow().length, 24, "opening the market tab loads the first page of 24 cards");
 assert.deepEqual(galleryStub.calls[0], { offset: 0, limit: 24 }, "first page requested from offset 0");
 assert.equal(progressText(), "已显示 24 / 共 30", "progress counter shows loaded vs total");
-assert.equal(sliderShown(), false, "the slider is not part of the market tab (nothing to bury)");
 // 切走再切回：不重新加载，已加载的卡片保留
 textButton("加载更多").props.onClick(); await settle(); await settle(); rerender(pageComponent);
 assert.equal(gCardsNow().length, 30, "load more appends the next page (30 of 30)");
 const requestsBefore = galleryStub.calls.length;
 tabButtons()[0].props.onClick(); rerender(pageComponent);
 assert.deepEqual(tabPanesHidden(), [false, true], "switching back hides the market pane");
-assert.ok(sliderShown(), "my-skins tab shows the slider again");
 tabButtons()[1].props.onClick(); rerender(pageComponent);
 assert.equal(galleryStub.calls.length, requestsBefore, "re-opening the market tab does not reload the list");
 assert.equal(gCardsNow().length, 30, "cards loaded earlier are still there");
@@ -607,30 +623,44 @@ assert.ok(textButton("重试"), "a retry button is offered after a failed load")
 galleryStub.fail = false;
 textButton("重试").props.onClick(); await settle(); await settle(); rerender(pageComponent);
 assert.equal(gCardsNow().length, 24, "retry reloads the first page");
-// 点卡片导入并应用 → 清单出现新皮肤、主题写入、给出带跳转的提示
-extraThemes.push({ id: "ver_001", name: "皮肤 1", image: "background.jpg", rev: "1-1", colors: { background: "#061B39", text: "#F2FDFF", muted: "#A9D5E8", accent: "#39E5E0" } });
+// 点卡片导入并应用 → 清单出现新皮肤、主题写入、给出纯状态提示（无「调整透出度」按钮）
+extraThemes.push({ id: "ver_001", versionId: "ver_001", sourceId: "theme_1", name: "皮肤 1", image: "background.jpg", rev: "1-1", colors: { background: "#061B39", text: "#F2FDFF", muted: "#A9D5E8", accent: "#39E5E0" } });
 gCardsNow()[0].props.onClick();
 // 等到「主题已写入」且「提示已渲染」两个结果都出现为止（盯结果，不盯中间步骤）
 assert.ok(await until(() => formWrites.at(-1)?.value === "ver_001" && noticeNode() !== null), "import → refresh list → apply → notice: the chain settles");
 assert.equal(galleryStub.imports.at(-1)?.id, "ver_001", "clicking a card posts the import for that skin");
 assert.deepEqual(formWrites.at(-1), { field: "theme", value: "ver_001" }, "the imported skin is applied immediately through the settings write path");
 assert.equal(noticeNode()?.children?.[0]?.children?.[0], "已导入并应用「皮肤 1」", "a notice confirms the import with the skin name");
-assert.ok(textButton("调整透出度"), "the notice offers a jump to tune visibility");
-// 宿主把新值推回表单镜像（真实环境由 form.subscribe 触发），当前皮肤随之变为刚导入的那张
+assert.equal(textButton("调整透出度"), undefined, "the notice no longer offers an adjust-visibility button");
+// 宿主把新值推回表单镜像：卡片显示「使用中」；切走后显示「已导入」；再点同版本卡片不重复下载
 settingsValue = { ...settingsValue, theme: "ver_001" };
 for (const fn of formListeners) fn();
 rerender(pageComponent);
-textButton("调整透出度").props.onClick(); rerender(pageComponent);
-assert.deepEqual(tabSelected(), [true, false], "the jump lands on the my-skins tab");
-assert.equal(noticeNode(), null, "the notice is dismissed by the jump");
-assert.ok(sliderShown(), "the slider for the freshly imported skin is right there, no scrolling through the market");
+assert.equal(findNode(gCardsNow()[0], byClass("dsb_gBadge dsb_gBadgeActive"))?.children?.[0], "使用中", "active imported card shows active badge");
+settingsValue = { ...settingsValue, theme: "off" };
+for (const fn of formListeners) fn();
+rerender(pageComponent);
+assert.equal(findNode(gCardsNow()[0], byClass("dsb_gBadge"))?.children?.[0], "已导入", "inactive imported card shows imported badge");
+const importCountBefore = galleryStub.imports.length;
+gCardsNow()[0].props.onClick();
+rerender(pageComponent);
+assert.equal(galleryStub.imports.length, importCountBefore, "clicking already-imported same version skips remote download");
+assert.deepEqual(formWrites.at(-1), { field: "theme", value: "ver_001" }, "clicking already-imported card switches directly");
+assert.equal(noticeNode()?.children?.[0]?.children?.[0], "已切换至「皮肤 1」", "switching an existing market skin shows switched notice");
+findNode(noticeNode(), byClass("dsb_noticeClose"))?.props.onClick();
+rerender(pageComponent);
+assert.equal(noticeNode(), null, "dismiss button closes the notice");
 // 键盘：左右键在页签间切换
 let focused = null;
 const tablist = findNode(pageTree, (n) => n.props.role === "tablist");
-tablist.props.onKeyDown({ key: "ArrowRight", preventDefault() {}, currentTarget: { querySelector: () => ({ focus: () => { focused = "market"; } }) } });
+tablist.props.onKeyDown({ key: "ArrowLeft", preventDefault() {}, currentTarget: { querySelector: (sel) => ({ focus: () => { focused = sel; } }) } });
+rerender(pageComponent);
+assert.deepEqual(tabSelected(), [true, false], "ArrowLeft moves to the my-skins tab");
+assert.equal(focused, '[data-tab="mine"]', "focus follows the newly selected tab");
+findNode(pageTree, (n) => n.props.role === "tablist").props.onKeyDown({ key: "ArrowRight", preventDefault() {}, currentTarget: { querySelector: (sel) => ({ focus: () => { focused = sel; } }) } });
 rerender(pageComponent);
 assert.deepEqual(tabSelected(), [false, true], "ArrowRight moves to the market tab");
-assert.equal(focused, "market", "focus follows the newly selected tab");
+assert.equal(focused, '[data-tab="market"]', "focus follows the newly selected tab");
 
 // ---------- 场景 8：dispose（HMR/停用）→ 样式表与全局状态全清 ----------
 settingsValue = { theme: "gothic-void-crusade" };

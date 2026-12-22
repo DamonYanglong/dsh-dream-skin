@@ -53,7 +53,6 @@ function createPanelComponents(d) {
 
 	function SkinPanelPage() {
 	const [value, setValue] = d.react.useState(d.engine.readTheme);
-	const [vis, setVis] = d.react.useState(d.engine.readVisibility);
 	const [importedList, setImportedList] = d.react.useState([]);
 	const [importBusy, setImportBusy] = d.react.useState(false);
 	const [importError, setImportError] = d.react.useState(null);
@@ -61,7 +60,6 @@ function createPanelComponents(d) {
 	() =>
 	d.form.subscribe(() => {
 		setValue(d.engine.readTheme());
-		setVis(d.engine.readVisibility());
 	}),
 	[],
 	);
@@ -77,14 +75,6 @@ function createPanelComponents(d) {
 	const pick = (id) => {
 	if (d.engine.anyTheme(id)) d.form.set("theme", id);
 	};
-	const slideVis = (n) => {
-	if (!Number.isFinite(n)) return;
-	const clamped = Math.min(100, Math.max(0, n));
-	setVis(clamped);
-	const def = d.engine.themeDefOf(value);
-	if (def !== undefined) d.engine.applyAlphas(def, clamped);
-	d.form.set("visibility", clamped);
-	};
 	const removeImported = (id) => {
 	apiJson("api/dsh-dream-skin-gallery/remove", { method: "POST", body: JSON.stringify({ id }) })
 	.then(() => d.engine.refreshImported())
@@ -94,24 +84,35 @@ function createPanelComponents(d) {
 	})
 	.catch((error) => setImportError(String(error?.message ?? error)));
 	};
+	/** 过滤 macOS ZIP 与文件夹中的 AppleDouble 元数据项（__MACOSX/、._*）。 */
+	const isMacJunk = (rawPath) => {
+	const norm = String(rawPath ?? "").replaceAll("\\", "/");
+	return norm.startsWith("__MACOSX/") || norm.includes("/__MACOSX/") || norm.split("/").pop().startsWith("._");
+	};
 	/** 提交核心：清单 + 图片字节 → POST /import → 刷新 → 自动选中。 */
 	const submitImport = async (manifest, imageBytes, ext) => {
+	const src = manifest.colors ?? {};
 	const created = await apiJson("api/dsh-dream-skin-gallery/import", {
 	method: "POST",
 	body: JSON.stringify({
 		id: manifest.id,
 		name: manifest.name,
 		appearance: manifest.appearance,
-		fx: manifest.art?.focusX,
-		fy: manifest.art?.focusY,
+		fx: manifest.art?.focusX ?? manifest.fx,
+		fy: manifest.art?.focusY ?? manifest.fy,
 		imageExt: ext,
 		imageBase64: bufferToBase64(imageBytes),
 		colors: {
-			background: manifest.colors?.background ?? manifest.derivedFrom?.averageColor,
-			text: manifest.colors?.text ?? manifest.sourceColors?.text,
-			muted: manifest.colors?.muted ?? manifest.sourceColors?.muted,
-			accent: manifest.colors?.accent ?? manifest.sourceColors?.accent,
-			line: manifest.colors?.line,
+			background: src.background ?? manifest.derivedFrom?.averageColor,
+			panel: src.panel,
+			panelAlt: src.panelAlt,
+			accent: src.accent ?? manifest.sourceColors?.accent,
+			accentAlt: src.accentAlt,
+			secondary: src.secondary,
+			highlight: src.highlight,
+			text: src.text ?? manifest.sourceColors?.text,
+			muted: src.muted ?? manifest.sourceColors?.muted,
+			line: src.line,
 		},
 	}),
 	});
@@ -171,7 +172,7 @@ function createPanelComponents(d) {
 	setImportError(null);
 	try {
 	const entries = await readZipEntries(zipFile);
-	const names = [...entries.keys()];
+	const names = [...entries.keys()].filter((n) => !isMacJunk(n));
 	const findEntry = (target) => names.find((n) => n === target || n.endsWith("/" + target));
 	const jsonName = findEntry("theme.json") ?? names.find((n) => n.endsWith(".json"));
 	if (jsonName === undefined) throw new Error(d.t("panel.import.hint"));
@@ -189,7 +190,7 @@ function createPanelComponents(d) {
 
 	/** 文件夹导入（次要入口）。 */
 	const importFolder = async (fileList) => {
-	const files = [...fileList];
+	const files = [...fileList].filter((f) => !isMacJunk(f.webkitRelativePath || f.name));
 	const jsonFile = files.find((f) => f.name === "theme.json") ?? files.find((f) => f.name.endsWith(".json"));
 	const imageFile = files.find((f) => /\.(jpe?g|png|webp)$/i.test(f.name));
 	if (jsonFile === undefined || imageFile === undefined) {
@@ -209,8 +210,6 @@ function createPanelComponents(d) {
 	setImportBusy(false);
 	}
 	};
-	const def = d.engine.themeDefOf(value);
-	const tunable = def !== undefined;
 	const builtinCards = [
 	d.react.createElement(ThemeCard, {
 	key: "off",
@@ -248,11 +247,9 @@ function createPanelComponents(d) {
 	}),
 	);
 	const TABS = ["mine", "market"];
-	/** 当前页签：mine = 选择 + 当前皮肤的设置；market = 浏览远端皮肤。不做持久化——每次打开面板
-	 *  回到「我的皮肤」。2026-12-18 方案 A：此前两者串在一条长页面里，市场一加载就把排在它后面的
-	 *  透出度滑杆越推越远（无限列表「够不到底部」的问题）。 */
+	/** 当前页签：mine = 选择我的皮肤；market = 浏览远端皮肤。不做持久化——每次打开面板回到「我的皮肤」。 */
 	const [tab, setTab] = d.react.useState("mine");
-	/** 导入并应用后的提示（{ id, name }）；null = 不显示。 */
+	/** 导入或切换后的提示（{ id, name, switched? }）；null = 不显示。 */
 	const [noticeInfo, setNotice] = d.react.useState(null);
 	/** 面板滚动容器与各页签的滚动位置：切走时记下，切回时还原，翻到第几屏都不丢。 */
 	const panelRef = d.react.useRef(null);
@@ -262,23 +259,11 @@ function createPanelComponents(d) {
 		scrollMemory.current[tab] = panelRef.current?.scrollTop ?? 0;
 		setTab(next);
 	};
-	/** 从导入提示跳过来时，把「当前皮肤」滚进视野：皮肤一多，滑杆可能落在首屏之下。 */
-	const jumpTargetRef = d.react.useRef(false);
-	const jumpToCurrent = () => {
-		jumpTargetRef.current = true;
-		setNotice(null);
-		switchTab("mine");
-	};
 	// 等渲染提交、新页签的内容撑开之后再还原滚动位置（setState 之后 DOM 还没更新）
 	d.react.useEffect(() => {
 		const restore = () => {
 			const panel = panelRef.current;
 			if (!panel) return;
-			if (jumpTargetRef.current) {
-				jumpTargetRef.current = false;
-				panel.querySelector(".dsb_current")?.scrollIntoView?.({ block: "center", behavior: "smooth" });
-				return;
-			}
 			panel.scrollTop = scrollMemory.current[tab] ?? 0;
 		};
 		if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => requestAnimationFrame(restore));
@@ -299,23 +284,27 @@ function createPanelComponents(d) {
 		const timer = setTimeout(() => setNotice(null), 8000);
 		return () => clearTimeout(timer);
 	}, [noticeInfo]);
-	/** 图库里点卡片：刷新导入清单 → 立即应用 → 给提示。不跳页，保留用户的浏览位置。 */
+	/** 图库里点卡片导入后：刷新导入清单 → 立即应用 → 给提示。不跳页，保留用户的浏览位置。 */
 	const onImported = (manifest) => {
 		d.engine.refreshImported().then(() => {
 			setImportedList([...d.engine.imported.values()]);
 			d.form.set("theme", manifest.id);
-			setNotice({ id: String(manifest.id), name: manifest.name ?? String(manifest.id) });
+			setNotice({ id: String(manifest.id), name: manifest.name ?? String(manifest.id), switched: false });
 		});
 	};
-	// 提示贴在面板视口底部（sticky bottom），滚到列表深处也看得见；带一个去调透出度的入口
+	/** 图库里点已导入的同版本卡片：免下载直接切换并提示。 */
+	const onPickExisting = (existing) => {
+		d.form.set("theme", existing.id);
+		setNotice({ id: String(existing.id), name: existing.name ?? String(existing.id), switched: true });
+	};
+	// 提示贴在面板视口底部（sticky bottom），滚到列表深处也看得见
 	const notice =
 		noticeInfo === null
 			? null
 			: d.react.createElement(
 					"div",
 					{ className: "dsb_notice", role: "status" },
-					d.react.createElement("span", { className: "dsb_noticeText" }, d.t("panel.notice.imported").replace("{name}", noticeInfo.name)),
-					d.react.createElement("button", { type: "button", className: "dsb_importButton", onClick: jumpToCurrent }, d.t("panel.notice.tune")),
+					d.react.createElement("span", { className: "dsb_noticeText" }, d.t(noticeInfo.switched ? "panel.notice.switched" : "panel.notice.imported").replace("{name}", noticeInfo.name)),
 					d.react.createElement("button", { type: "button", className: "dsb_noticeClose", "aria-label": d.t("panel.notice.dismiss"), onClick: () => setNotice(null) }, "×"),
 				);
 	return d.react.createElement(
@@ -335,7 +324,7 @@ function createPanelComponents(d) {
 				),
 			),
 		),
-		// 「我的皮肤」：选择 + 当前皮肤的设置。滑杆紧跟所选皮肤，后面没有任何长列表
+		// 「我的皮肤」：内置与导入皮肤卡片选择（0.5.0 收敛为开箱即用黄金预设，移除滑杆）
 		tab === "mine"
 			? d.react.createElement(
 					"div",
@@ -377,40 +366,13 @@ function createPanelComponents(d) {
 		),
 		importError !== null ? d.react.createElement("div", { className: "dsb_importError" }, `${d.t("panel.import.fail")}: ${importError}`) : null,
 	importedCards.length > 0 ? d.react.createElement("div", { className: "dsb_panelGrid" }, importedCards) : d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.import.hint")),
-					// 当前皮肤：透出度滑杆只在这里（未启用皮肤时给提示）
-					d.react.createElement(
-						"div",
-						{ className: "dsb_current" },
-						d.react.createElement("div", { className: "dsb_sectionTitle" }, d.t("panel.current")),
-						tunable
-							? d.react.createElement(
-									"div",
-									{ className: "dsb_panelSliders" },
-									d.react.createElement("div", { className: "dsb_currentName" }, def.name),
-									d.react.createElement(
-										"label",
-										{ className: "dsb_panelSlider" },
-										d.react.createElement("span", { className: "dsb_panelSliderLabel" }, d.t("panel.visibility")),
-										d.react.createElement("input", {
-											type: "range",
-											min: 0,
-											max: 100,
-											step: 1,
-											value: vis,
-											"aria-label": d.t("panel.visibility"),
-											onChange: (event) => slideVis(Number(event.target.value)),
-										}),
-									),
-								)
-							: d.react.createElement("div", { className: "dsb_cardHint" }, d.t("panel.current.off")),
-					),
 				)
 			: null,
 		// 「皮肤市场」：始终挂载（切走只是隐藏），已翻到的卡片与筛选不丢；首次激活才加载
 		d.react.createElement(
 			"div",
 			{ className: "dsb_tabpane", role: "tabpanel", hidden: tab !== "market" },
-			d.react.createElement(GallerySection, { active: tab === "market", onImported }),
+			d.react.createElement(GallerySection, { active: tab === "market", importedList, activeTheme: value, onImported, onPickExisting }),
 		),
 		notice,
 	);
