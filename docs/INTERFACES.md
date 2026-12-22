@@ -31,7 +31,7 @@
 
 | 接口 | 用途 | 使用位置 | 失效时的表现 |
 |---|---|---|---|
-| `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-layer-3` | 材质 token（应用底色与各级凸起表面的底色）。皮肤在 `#root` 内把它们改成半透明主题色，让背景图透出 | 改写：`scripts/build.mjs` 生成的 `#root` 作用域规则——内置主题取自 `themes/<id>/dsw.json` 的 bg-* 条目，导入主题走通用兜底规则；透明度由 `src/client/40-engine.js` 的 `applyAlphas` 经 `--dsb-a-*` 变量写入 0.5.0 黄金预设（`0.28/0.28/0.34/0.40`）。恢复：`src/client/skeleton.css` 的右栏规则（仅浅色壳）。消费：`skeleton.css` 中面板卡片等自绘样式 | 背景图透不出（材质仍不透明），或设置面板一并透明；token 改名后右栏恢复规则静默失配 |
+| `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-layer-3` | 材质 token（应用底色与各级凸起表面的底色）。皮肤在 `#root` 内把它们改成半透明主题色，让背景图透出 | 改写：`scripts/build.mjs` 生成的 `#root` 作用域规则——内置主题取自 `themes/<id>/dsw.json` 的 bg-* 条目，导入主题走通用兜底规则；透明度由 `src/client/40-engine.js` 的 `applyAlphas` 经 `--dsb-a-*` 变量写入 0.5.0 黄金预设（`0.06/0.16/0.24/0.34`）。恢复：`src/client/skeleton.css` 的右栏规则（仅浅色壳）与插件市场规则（明暗双壳）。消费：`skeleton.css` 中面板卡片等自绘样式 | 背景图透不出（材质仍不透明），或设置面板一并透明；token 改名后右栏/插件市场恢复规则静默失配 |
 | `--dsw-static-neutral-bluish-00` | 官方浅色壳材质的原值（纯白）。右栏规则用它恢复 | `src/client/skeleton.css` 的右栏规则 | 右栏上的材质声明成为无效值，回到继承 `#root` 的半透明材质，即修复前的症状 |
 | `--dsw-specific-sidebar-fill` | 官方 token「Sidebar column and title-row background」。皮肤用它给左栏铺主题色纱（明暗各一值） | 覆盖：`src/client/20-color.js` 的 `withSidebarFill`；纱的透明度由 `src/client/40-engine.js` 的 `applyAlphas` 写入 `--dsb-a-side-l` / `--dsb-a-side-d` | 左栏回到官方底色，主题色纱消失；左栏文字在亮图下的可读性变差 |
 | `--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、`--dsw-alias-label-tertiary` | 文字色 token。导入主题按调色板重绑；面板与设置行的自绘样式也消费它们 | 重绑：`src/client/20-color.js` 的 `deriveTokens`（导入主题）；内置主题的值在 `themes/<id>/dsw.json`，构建期注入。消费：`src/client/skeleton.css`（面板、设置行、卡片等） | 皮肤下的文字不再跟随主题；自绘面板的文字对比度随壳变差 |

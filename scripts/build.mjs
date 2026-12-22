@@ -98,13 +98,13 @@ for (const [shell, not, rgbVar] of [
   ["浅", ":not(:has(body[data-ds-dark-theme]))", "--dsb-l-rgb"],
 ]) {
   layerRules.push(
-    `/* 导入主题兜底 · ${shell}壳：黄金默认材质阶梯（28/28/34/40）；\n * ` +
+    `/* 导入主题兜底 · ${shell}壳：黄金默认材质阶梯（6/16/24/34）；\n * ` +
       `内置主题的专属规则（上方）特异性更高、覆盖本条 */\n` +
       `html[data-dsb-on]${not} #root {\n` +
-      `\t--dsw-alias-bg-base: rgb(var(${rgbVar}) / var(--dsb-a-base, 28%));\n` +
-      `\t--dsw-alias-bg-layer-1: rgb(var(${rgbVar}) / var(--dsb-a-1, 28%));\n` +
-      `\t--dsw-alias-bg-layer-2: rgb(var(${rgbVar}) / var(--dsb-a-2, 34%));\n` +
-      `\t--dsw-alias-bg-layer-3: rgb(var(${rgbVar}) / var(--dsb-a-3, 40%));\n}`,
+      `\t--dsw-alias-bg-base: rgb(var(${rgbVar}) / var(--dsb-a-base, 6%));\n` +
+      `\t--dsw-alias-bg-layer-1: rgb(var(${rgbVar}) / var(--dsb-a-1, 16%));\n` +
+      `\t--dsw-alias-bg-layer-2: rgb(var(${rgbVar}) / var(--dsb-a-2, 24%));\n` +
+      `\t--dsw-alias-bg-layer-3: rgb(var(${rgbVar}) / var(--dsb-a-3, 34%));\n}`,
   );
 }
 

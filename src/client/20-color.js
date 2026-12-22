@@ -184,7 +184,7 @@ function derivePalettes(srcColors, baseRgb) {
 			hoverFill: hslCss([aHue, aSat, 0.5], 0.18),
 			scrollbar: "var(--dsw-static-neutral-200)",
 			scrollbarHover: "var(--dsw-static-neutral-300)",
-			baseTone: hslCss([h, sat(0.3), 0.94]),
+			baseTone: hslCss([h, sat(0.45), 0.97]),
 		},
 	};
 }

@@ -20,10 +20,10 @@ const BG_URL = __BG_URL_PLACEHOLDER__;
 /** 骨架 CSS 消费的 html 内联变量（teardown 时逐一清除）。 */
 const CANVAS_VARS = ["--dsb-d-rgb", "--dsb-l-rgb", "--dsb-scrim-k", "--dsb-a-base", "--dsb-a-1", "--dsb-a-2", "--dsb-a-3", "--dsb-a-side-d", "--dsb-a-side-l"];
 
-/** Scrim 强度默认系数（0.5.0 收敛为开箱即用黄金甜点档，不再暴露透出度滑杆）。 */
-const DEFAULT_SCRIM_K = 0.35;
-/** 默认材质与侧栏 alpha 阶梯（0.5.0 黄金预设：主区清透，暗壳侧栏双层叠加近实底）。 */
-const DEFAULT_ALPHAS = { base: 0.28, 1: 0.28, 2: 0.34, 3: 0.4, "side-l": 0.22, "side-d": 0.5 };
+/** Scrim 强度默认系数（0.5.0 收敛为开箱即用高透黄金档，对齐 AGY 82%~85% 壁纸透出率）。 */
+const DEFAULT_SCRIM_K = 0.24;
+/** 默认材质与侧栏 alpha 阶梯（bg-base 双层外框极薄 0.06 避免糊画布，layer 1~3 轻盈分层，侧栏高可读）。 */
+const DEFAULT_ALPHAS = { base: 0.06, 1: 0.16, 2: 0.24, 3: 0.34, "side-l": 0.22, "side-d": 0.5 };
 
 /** Required services: theme runtime, settings forms, locale, slots. */
 const inject = ["theme", "configForms", "locale", "slots"];

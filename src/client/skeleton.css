@@ -38,25 +38,25 @@ html[data-dsb-on] #root {
 /* scrim 端点与响应式根兜底色（暗壳）：底色 = colors.background 的主题暗调 */
 html[data-dsb-on]:has(body[data-ds-dark-theme]) {
   background-color: rgb(var(--dsb-d-rgb)) !important;
-  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.72 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(0.96 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.34 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.24)));
 }
 
-/* scrim 端点与响应式根兜底色（浅壳）：底色 = 主题浅调 */
+/* scrim 端点与响应式根兜底色（浅壳）：底色 = 清亮主题浅调（L=97%），中上段与人物侧轻透不发灰 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
   background-color: rgb(var(--dsb-l-rgb)) !important;
-  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.78 * var(--dsb-scrim-k, 0.35)));
-  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.68 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.40 * var(--dsb-scrim-k, 0.35)));
-  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.46 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.44 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
 }
 
 /* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*

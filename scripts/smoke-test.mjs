@@ -457,11 +457,11 @@ assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].dark, "#f3ead7");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].light, "var(--dsw-static-neutral-bluish-1000)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-layer-1"], undefined, "material tokens NOT in global override (scoped to #root instead)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-base"], undefined);
-assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.280", "golden preset base alpha 0.280");
+assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "golden preset base alpha 0.060 (two nested full-screen frames stay ~88% clear)");
 assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.220", "golden preset light sidebar veil 0.220");
 assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.500", "golden preset dark sidebar veil 0.500");
-assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.400", "golden preset layer-3 alpha 0.400");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "golden preset scrim strength fixed at 0.350");
+assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.340", "golden preset layer-3 alpha 0.340");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "golden preset scrim strength fixed at 0.240");
 assert.ok(styleTags()[0].textContent.includes("calc(0.10 * var(--dsb-scrim-k"), "scrim endpoints consume the strength factor");
 assert.equal(styleTags()[0].textContent.includes(".dsb_scrim"), false, "orphan .dsb_scrim rules removed");
 assert.ok(
@@ -506,8 +506,8 @@ rerender(pageComponent);
 const sliders = [...allNodes(pageTree)].filter((n) => n.type === "input" && n.props.type === "range");
 assert.equal(sliders.length, 0, "no range slider rendered in 0.5.0");
 assert.equal(findNode(pageTree, byClass("dsb_current")), null, "current slider section removed");
-assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.280", "legacy visibility value ignored: base alpha stays at golden preset");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "legacy visibility value ignored: scrim stays at golden preset");
+assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "legacy visibility value ignored: base alpha stays at golden preset");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "legacy visibility value ignored: scrim stays at golden preset");
 assert.equal(formWrites.length, 0, "legacy visibility triggers no write");
 
 // ---------- 场景 7：切回 off → 完整还原 ----------
@@ -550,7 +550,7 @@ assert.equal(labels.dark, "hsl(225.2 6.8% 90.0%)", "dark shell passes the hsl so
 assert.equal(labels.light, "hsl(210.0 5.0% 14.0%)", "light shell: too-bright source text (relLum 0.78 > 0.62) falls back to derived dark ink at 14.0% lightness");
 assert.equal(overrideLayer.tokens["--dsw-alias-label-secondary"].dark, "hsl(225.2 5.4% 72.0%)", "hsl muted parses (relLum 0.47 >= 0.45) and passes through the dark shell");
 assert.ok(overrideLayer.tokens["--dsw-alias-state-business-primary"].dark.startsWith("hsl(27.4 "), "hsl accent parsed: brand hue from accent (27.4), not the bluish base hue (210)");
-assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.350", "scrim floor stays 0.35; sidebar readability is the sidebar token job (v15)");
+assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "scrim strength stays at golden preset 0.240; sidebar readability is the sidebar token job (v15)");
 const dRgb = htmlEl.style.map.get("--dsb-d-rgb").split(" ").map(Number);
 const lRgb = htmlEl.style.map.get("--dsb-l-rgb").split(" ").map(Number);
 assert.ok(dRgb.every((v) => v < 30), "dark-shell scrim base is near-black of theme hue (no white wash)");
