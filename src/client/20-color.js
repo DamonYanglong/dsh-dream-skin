@@ -173,7 +173,7 @@ function derivePalettes(srcColors, baseRgb) {
 			hoverFill: hslCss([aHue, aSat, 0.62], 0.1),
 			scrollbar: hslCss([aHue, aSat, 0.62], 0.28),
 			scrollbarHover: hslCss([aHue, aSat, 0.62], 0.45),
-			baseTone: hslCss([h, sat(0.6), 0.05]),
+			baseTone: hslCss([h, sat(0.75), 0.068]),
 		},
 		light: {
 			fg: lightFg,
@@ -194,11 +194,11 @@ function derivePalettes(srcColors, baseRgb) {
 const withSidebarFill = (tokens) => ({
 	...tokens,
 	// 官方侧栏有两层元素都消费此 token（sidebarCol + root/quietBars）同位叠加。
-	// 浅色壳用主题浅调清亮毛玻璃纱（双层 0.44 合成≈68.6%，对齐 AGY 浅冰青侧栏，与提亮后的主区浑然一体）；
-	// 深色壳用主题暗调深色毛玻璃纱（双层 0.50 合成=75% 近实底）。
+	// 浅色壳用主题浅调清亮毛玻璃纱（双层 0.44 合成≈68.6%），深色壳用午夜暗调毛玻璃纱（双层 0.42 合成≈66.4%），
+	// 明暗双壳体验对称，均与提亮后的高透主区自然融合。
 	"--dsw-specific-sidebar-fill": {
 		light: "rgb(var(--dsb-l-rgb) / var(--dsb-a-side-l, 44%))",
-		dark: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))",
+		dark: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 42%))",
 	},
 });
 

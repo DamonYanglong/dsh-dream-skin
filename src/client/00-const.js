@@ -22,8 +22,8 @@ const CANVAS_VARS = ["--dsb-d-rgb", "--dsb-l-rgb", "--dsb-scrim-k", "--dsb-a-bas
 
 /** Scrim 强度默认系数（0.5.0 收敛为开箱即用高透黄金档，对齐 AGY 82%~85% 壁纸透出率）。 */
 const DEFAULT_SCRIM_K = 0.24;
-/** 默认材质与侧栏 alpha 阶梯（bg-base 双层外框极薄 0.06 避免糊画布，layer 1~3 轻盈分层，浅壳侧栏双层叠加≈69% 清亮毛玻璃）。 */
-const DEFAULT_ALPHAS = { base: 0.06, 1: 0.16, 2: 0.24, 3: 0.34, "side-l": 0.44, "side-d": 0.5 };
+/** 默认材质与侧栏 alpha 阶梯（bg-base 双层外框极薄 0.06，layer 1~3 轻盈分层；明暗侧栏双层叠加均≈66%~69% 通透毛玻璃）。 */
+const DEFAULT_ALPHAS = { base: 0.06, 1: 0.16, 2: 0.24, 3: 0.34, "side-l": 0.44, "side-d": 0.42 };
 
 /** Required services: theme runtime, settings forms, locale, slots. */
 const inject = ["theme", "configForms", "locale", "slots"];

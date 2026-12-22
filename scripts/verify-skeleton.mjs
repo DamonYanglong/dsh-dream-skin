@@ -54,24 +54,28 @@ const EXPECTED_FIRST = "html[data-dsb-on] body";
 if (!firstSel.includes(EXPECTED_FIRST)) errors.push(`首条规则选择器异常: 期望含 "${EXPECTED_FIRST}"，实际 "${firstSel.slice(0, 40)}"`);
 else pass(`首条规则锚点 (${EXPECTED_FIRST})`);
 
-// ── R1：右栏阅读面恢复官方材质（2026-12-18 用户反馈：浅色壳下右栏的文件内容
-// 垫在背景图上看不清）。皮肤把 #root 内的 bg-base / bg-layer-* 改成半透明，右栏
-// 也在 #root 内。锚点 = 右栏整列 div:has(> [data-slot="rightbar"])（槽出口的父元素；
-// 左侧栏规则同样以槽出口定位：[data-slot="sidebar"] > div:first-child）；四个材质
-// token 必须回到官方浅色壳
-// 原值，且只许挂在浅色壳门控下——深色壳刻意不动。──
+// ── R1：右栏阅读面恢复官方材质（明暗双壳对称：浅色壳恢复 bluish-00，深色壳恢复 bluish-950/875/850/800）。──
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const RIGHT_COL = 'div:has(> [data-slot="rightbar"])';
 const LIGHT_GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
+const DARK_GATE = "html[data-dsb-on]:has(body[data-ds-dark-theme])";
 const OFFICIAL_LIGHT = "var(--dsw-static-neutral-bluish-00)";
 const MATERIAL_TOKENS = ["--dsw-alias-bg-base", "--dsw-alias-bg-layer-1", "--dsw-alias-bg-layer-2", "--dsw-alias-bg-layer-3"];
+const OFFICIAL_DARK_MAP = [
+	["--dsw-alias-bg-base", "var(--dsw-static-neutral-bluish-950)"],
+	["--dsw-alias-bg-layer-1", "var(--dsw-static-neutral-bluish-875)"],
+	["--dsw-alias-bg-layer-2", "var(--dsw-static-neutral-bluish-850)"],
+	["--dsw-alias-bg-layer-3", "var(--dsw-static-neutral-bluish-800)"],
+];
 const rightRules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
 	.filter((m) => m[1].includes('[data-slot="rightbar"]'));
-const restored = rightRules.find((m) => MATERIAL_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*${esc(OFFICIAL_LIGHT)}`).test(m[2])));
-if (!restored) errors.push(`R1 右栏官方材质规则缺失：需 ${LIGHT_GATE} ${RIGHT_COL} 内把 ${MATERIAL_TOKENS.join(" / ")} 置为 ${OFFICIAL_LIGHT}`);
-const ungated = rightRules.filter((m) => !m[1].includes(LIGHT_GATE));
-if (ungated.length > 0) errors.push(`R1 右栏材质规则必须只在浅色壳生效（深色壳不动），发现未加浅色壳门控的选择器: ${ungated[0][1].trim().slice(0, 80)}`);
-if (!errors.some((e) => e.startsWith("R1"))) pass("R1 右栏阅读面恢复官方材质（浅色壳门控 + 四个材质 token）");
+const restoredLight = rightRules.find((m) => m[1].includes(LIGHT_GATE) && MATERIAL_TOKENS.every((t) => new RegExp(`${esc(t)}\\s*:\\s*${esc(OFFICIAL_LIGHT)}`).test(m[2])));
+if (!restoredLight) errors.push(`R1 浅色壳右栏官方材质规则缺失：需 ${LIGHT_GATE} ${RIGHT_COL} 内把 ${MATERIAL_TOKENS.join(" / ")} 置为 ${OFFICIAL_LIGHT}`);
+const restoredDark = rightRules.find((m) => m[1].includes(DARK_GATE) && OFFICIAL_DARK_MAP.every(([t, want]) => new RegExp(`${esc(t)}\\s*:\\s*${esc(want)}`).test(m[2])));
+if (!restoredDark) errors.push(`R1 深色壳右栏官方材质规则缺失：需 ${DARK_GATE} ${RIGHT_COL} 内恢复官方深色材质 token`);
+const ungated = rightRules.filter((m) => !m[1].includes(LIGHT_GATE) && !m[1].includes(DARK_GATE));
+if (ungated.length > 0) errors.push(`R1 右栏材质规则必须带明/暗壳门控，发现未加门控的选择器: ${ungated[0][1].trim().slice(0, 80)}`);
+if (!errors.some((e) => e.startsWith("R1"))) pass("R1 右栏阅读面恢复官方材质（明暗双壳门控 + 四个材质 token）");
 
 // ── R2：左栏小字可读性（2026-12-18 用户反馈：浅色壳下左栏每个会话右侧的时间标签看不清）。
 // 浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝；按浅底推导的二 / 三级文字是中灰，
@@ -156,23 +160,23 @@ for (const [state, token] of [["true", "--dsw-alias-state-business-primary"], ["
 		errors.push(`R4 页签文字（aria-selected=${state}）须为 color-mix(in srgb, var(${token}) N%, var(--dsw-alias-label-primary))`);
 	}
 }
-const ungatedHeader = headerRules.filter((r) => !r.selector.startsWith(LIGHT_GATE));
-if (ungatedHeader.length > 0) errors.push(`R4 会话页头部的规则必须带浅色壳门控（深色壳不动）：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
-if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（浅色壳承托面 + 页签文字混深色墨 + 深色壳不套用）");
+const darkHeaderSurface = headerRules.find((r) => r.selector === `${DARK_GATE} ${HEADER_ANCHOR}`);
+if (!darkHeaderSurface) errors.push(`R4 深色壳会话页头部承托面缺失：需 ${DARK_GATE} ${HEADER_ANCHOR}`);
+else {
+	const bg = decl(darkHeaderSurface.body, "background");
+	if (bg === null || /^(transparent|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/.test(bg)) errors.push("R4 深色壳会话页头部承托面须有非透明底色");
+	if (!decl(darkHeaderSurface.body, "backdrop-filter")?.includes("blur")) errors.push("R4 深色壳会话页头部承托面须带 backdrop-filter: blur");
+}
+const ungatedHeader = headerRules.filter((r) => !r.selector.startsWith(LIGHT_GATE) && !r.selector.startsWith(DARK_GATE));
+if (ungatedHeader.length > 0) errors.push(`R4 会话页头部的规则必须带明/暗壳门控：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
+if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（明暗双壳毛玻璃承托面 + 浅色壳页签文字混深色墨）");
 
 // ── R5：插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场任务浮层与吸顶栏穿透下方实白卡片叠字）。
 // 槽出口 [data-slot="main"] 为 display: contents，主栏盒元素为其父 div；明暗双壳均须恢复四个材质 token
 // 为官方原值并声明实底 background-color: var(--dsw-alias-bg-base)。──
-const DARK_GATE = "html[data-dsb-on]:has(body[data-ds-dark-theme])";
 const MARKET_CONTAINERS = [
 	'div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"])',
 	'div:has(> [data-slot="main"][data-plugin="dshmarket"])',
-];
-const OFFICIAL_DARK_MAP = [
-	["--dsw-alias-bg-base", "var(--dsw-static-neutral-bluish-950)"],
-	["--dsw-alias-bg-layer-1", "var(--dsw-static-neutral-bluish-875)"],
-	["--dsw-alias-bg-layer-2", "var(--dsw-static-neutral-bluish-850)"],
-	["--dsw-alias-bg-layer-3", "var(--dsw-static-neutral-bluish-800)"],
 ];
 for (const anchor of MARKET_CONTAINERS) {
 	const lightHit = rules.find((r) => r.selector.split(",").map((s) => s.trim()).includes(`${LIGHT_GATE} ${anchor}`));
@@ -185,6 +189,15 @@ for (const anchor of MARKET_CONTAINERS) {
 	}
 }
 if (!errors.some((e) => e.startsWith("R5"))) pass("R5 插件管理与插件市场恢复官方不透明材质（明暗双壳四个材质 token + 主栏实底）");
+
+// ── R6：首页看图 vs 会话阅读双态 Scrim（明暗双壳进入 [data-conversation-scroll] 时均须有会话态变量覆盖）。──
+for (const [label, gate] of [["浅色壳", LIGHT_GATE], ["深色壳", DARK_GATE]]) {
+	const convRule = ruleOf(`${gate}:has([data-conversation-scroll])`);
+	if (!convRule || decl(convRule, "--dsb-shade-1") === null || decl(convRule, "--dsb-fade-3") === null) {
+		errors.push(`R6 ${label}会话双态 Scrim 缺失：需 ${gate}:has([data-conversation-scroll]) 覆盖 --dsb-shade-* / --dsb-fade-*`);
+	}
+}
+if (!errors.some((e) => e.startsWith("R6"))) pass("R6 首页高透 vs 会话阅读双态 Scrim（明暗双壳 :has([data-conversation-scroll]) 在位）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);

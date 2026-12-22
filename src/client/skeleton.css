@@ -35,42 +35,67 @@ html[data-dsb-on] #root {
   background-color: transparent !important;
 }
 
-/* scrim 端点与响应式根兜底色（暗壳）：底色 = colors.background 的主题暗调 */
+/* scrim 端点与响应式根兜底色（暗壳 · 首页看图默认态）：高透鲜亮，仅保留轻柔底部收边 */
 html[data-dsb-on]:has(body[data-ds-dark-theme]) {
   background-color: rgb(var(--dsb-d-rgb)) !important;
   --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
   --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.24)));
-  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.72 * var(--dsb-scrim-k, 0.24)));
-  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(0.96 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.34 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(0.84 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
 }
 
-/* scrim 端点与响应式根兜底色（浅壳）：底色 = 清亮主题浅调（L=97%），中上段与人物侧轻透不发灰 */
+/* scrim 端点与响应式根兜底色（浅壳 · 首页看图默认态）：清亮浅调（L=97%），全画幅通透不发灰 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
   background-color: rgb(var(--dsb-l-rgb)) !important;
   --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
   --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.24)));
-  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.46 * var(--dsb-scrim-k, 0.24)));
-  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.44 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.24)));
-  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.04 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(0.72 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.02 * var(--dsb-scrim-k, 0.24)));
 }
 
-/* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*
- * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在
- * #root 内，内容直接垫在背景图上、看不清（用户反馈 2026-12-18）。锚定右栏整列
- * （槽出口 [data-slot="rightbar"] 的父元素；与下方左侧栏规则一样以槽出口定位），
- * 把四个材质 token 恢复
- * 为官方浅色壳原值。规则落在 #root 的后代上，按继承关系生效，与构建期追加的
- * #root 材质规则的书写顺序无关。深色壳刻意不动；守卫：verify-skeleton R1。 */
+/* 会话阅读双态 Scrim（对齐 AGY home vs chatColumn）：进入长文会话后仅在文字侧加重托字纱
+ * （暗壳防高光衣领/发丝吃白字，浅壳防深色星空吃黑字），人物焦点侧（shade-3）依然保持极薄高透；
+ * 左构图（fx < 0.42）由 40-engine 自动将横向渐变切为 270deg 镜像保护主体。 */
+html[data-dsb-on]:has(body[data-ds-dark-theme]):has([data-conversation-scroll]) {
+  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.32 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.50 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.95 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.35 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(2.15 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(1.45 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.24)));
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])):has([data-conversation-scroll]) {
+  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.28 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.42 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.85 * var(--dsb-scrim-k, 0.24)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.25 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(1.95 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(1.25 * var(--dsb-scrim-k, 0.24)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.24)));
+}
+
+/* 右栏阅读面恢复官方材质（明暗双壳对称）：皮肤把 #root 内的 bg-base / bg-layer-*
+ * 改成半透明，右栏（文件预览、终端，以及经 sidebar.right 槽挂进来的页签）也在 #root 内，
+ * 内容直接垫在背景图高光或纹理上看不清。锚定右栏整列（槽出口 [data-slot="rightbar"] 的父元素），
+ * 明暗双壳分别恢复为官方浅色/深色原值。守卫：verify-skeleton R1。 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="rightbar"]) {
   --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
   --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="rightbar"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
 }
 
 /* 左栏小字可读性与层次（浅色壳）：浅色壳左栏已升级为主题浅调清亮毛玻璃纱（双层 0.44 合成≈69%），
@@ -108,6 +133,13 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.h
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"],
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.header"] > header [role="tablist"] [role="tab"][aria-selected="false"] > span {
   color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 40%, var(--dsw-alias-label-primary));
+}
+/* 会话页头部深色壳对称毛玻璃承托（0.5.0 补齐：解决高光灯光或亮色艺术画皮肤在深色壳下顶栏浅字/工具图标发虚）。 */
+html[data-dsb-on]:has(body[data-ds-dark-theme]) [data-slot="conversation.header"] > header {
+  background: rgb(var(--dsb-d-rgb) / 0.62);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(24px) saturate(1.15);
+  backdrop-filter: blur(24px) saturate(1.15);
 }
 
 /* 插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场「任务」浮层与吸顶栏

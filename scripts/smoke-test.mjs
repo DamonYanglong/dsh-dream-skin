@@ -459,7 +459,7 @@ assert.equal(overrideLayer.tokens["--dsw-alias-bg-layer-1"], undefined, "materia
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-base"], undefined);
 assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "golden preset base alpha 0.060 (two nested full-screen frames stay ~88% clear)");
 assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.440", "golden preset light sidebar veil 0.440 (two layers ~68.6% frosted light tint)");
-assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.500", "golden preset dark sidebar veil 0.500");
+assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.420", "golden preset dark sidebar veil 0.420 (two layers ~66.4% frosted midnight tint)");
 assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.340", "golden preset layer-3 alpha 0.340");
 assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "golden preset scrim strength fixed at 0.240");
 assert.ok(styleTags()[0].textContent.includes("calc(0.10 * var(--dsb-scrim-k"), "scrim endpoints consume the strength factor");
@@ -543,7 +543,7 @@ for (const fn of formListeners) fn();
 await new Promise((resolve) => setImmediate(resolve)); // 预解码提交
 assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 const sidebarFill = overrideLayer.tokens["--dsw-specific-sidebar-fill"];
-assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))", "dark-shell sidebar veil: near-solid, zds 0.72-0.84 parity (v29)");
+assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 42%))", "dark-shell sidebar veil: breathable frosted midnight tint symmetric with light shell");
 assert.equal(sidebarFill.light, "rgb(var(--dsb-l-rgb) / var(--dsb-a-side-l, 44%))", "light shell uses light-tone frosted veil matching bright canvas");
 const labels = overrideLayer.tokens["--dsw-alias-label-primary"];
 assert.equal(labels.dark, "hsl(225.2 6.8% 90.0%)", "dark shell passes the hsl source text through as-is (relLum 0.78 >= 0.5; hsl parsed since the 2026-12-18 fix)");
@@ -553,7 +553,7 @@ assert.ok(overrideLayer.tokens["--dsw-alias-state-business-primary"].dark.starts
 assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "scrim strength stays at golden preset 0.240; sidebar readability is the sidebar token job (v15)");
 const dRgb = htmlEl.style.map.get("--dsb-d-rgb").split(" ").map(Number);
 const lRgb = htmlEl.style.map.get("--dsb-l-rgb").split(" ").map(Number);
-assert.ok(dRgb.every((v) => v < 30), "dark-shell scrim base is near-black of theme hue (no white wash)");
+assert.ok(dRgb.every((v) => v <= 36), "dark-shell scrim base is deep midnight tone of theme hue (no white wash)");
 assert.ok(lRgb.every((v) => v > 200), "light-shell scrim base is near-white of theme hue");
 assert.ok(bodyEl.style.map.get("background-image").includes("api/dsh-dream-skin-gallery/asset?id=codex-deepseek&file=background.jpg&v="), "imported asset URL content-versioned for immutable caching");
 const objPos = bodyEl.style.map.get("background-position");
