@@ -20,10 +20,10 @@ const BG_URL = __BG_URL_PLACEHOLDER__;
 /** 骨架 CSS 消费的 html 内联变量（teardown 时逐一清除）。 */
 const CANVAS_VARS = ["--dsb-d-rgb", "--dsb-l-rgb", "--dsb-scrim-k", "--dsb-a-base", "--dsb-a-1", "--dsb-a-2", "--dsb-a-3", "--dsb-a-side-d", "--dsb-a-side-l"];
 
-/** 背景透出度默认值（0–100；与 Host Config 默认一致）。 */
-const DEFAULT_VISIBILITY = 75;
-/** 导入主题的默认材质 alpha 阶梯（DESIGN §5.1）。 */
-const DEFAULT_ALPHAS = { base: 0.62, 1: 0.62, 2: 0.72, 3: 0.82, "side-l": 0.42, "side-d": 0.72 };
+/** Scrim 强度默认系数（0.5.0 收敛为开箱即用黄金甜点档，不再暴露透出度滑杆）。 */
+const DEFAULT_SCRIM_K = 0.35;
+/** 默认材质与侧栏 alpha 阶梯（0.5.0 黄金预设：主区清透，暗壳侧栏双层叠加近实底）。 */
+const DEFAULT_ALPHAS = { base: 0.28, 1: 0.28, 2: 0.34, 3: 0.4, "side-l": 0.22, "side-d": 0.5 };
 
 /** Required services: theme runtime, settings forms, locale, slots. */
 const inject = ["theme", "configForms", "locale", "slots"];

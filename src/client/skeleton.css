@@ -25,7 +25,7 @@
 /* ---- 画布架构（v32，Codex 同款）----
  * 背景三层（fade 纱 + shade 纱 + 艺术图）全部画在 body 的 CSS 背景上：
  * CSS 背景永不参与 hit-test（窗口拖拽区天然可用），也没有元素可堆叠。
- * 兜底色 = html background-color（applyTheme 内联，v34 防白闪）。 */
+ * 兜底色 = html 响应式背景色（随 body[data-ds-dark-theme] 自动切换，防白闪）。 */
 
 /* body/#root 透明守卫：官方 body 是不透明白底，会把负 z 层
  * （画布/纱/侧栏文字）全部盖住——皮肤开启时强制透明（v19 重写时
@@ -35,32 +35,28 @@ html[data-dsb-on] #root {
   background-color: transparent !important;
 }
 
-/* scrim 端点（暗壳）：底色 = colors.background 的主题暗调 */
+/* scrim 端点与响应式根兜底色（暗壳）：底色 = colors.background 的主题暗调 */
 html[data-dsb-on]:has(body[data-ds-dark-theme]) {
-  --dsb-hero-1: rgb(var(--dsb-d-rgb) / calc(0.90 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-2: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-3: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
+  background-color: rgb(var(--dsb-d-rgb)) !important;
+  --dsb-fade-1: rgb(var(--dsb-d-rgb) / calc(0.10 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-2: rgb(var(--dsb-d-rgb) / calc(0.18 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-3: rgb(var(--dsb-d-rgb) / calc(0.76 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-4: rgb(var(--dsb-d-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-1: rgb(var(--dsb-d-rgb) / calc(0.56 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-2: rgb(var(--dsb-d-rgb) / calc(0.36 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-3: rgb(var(--dsb-d-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.35)));
 }
 
-/* scrim 端点（浅壳）：底色 = 主题浅调 */
+/* scrim 端点与响应式根兜底色（浅壳）：底色 = 主题浅调 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) {
-  --dsb-hero-1: rgb(var(--dsb-l-rgb) / calc(0.96 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-2: rgb(var(--dsb-l-rgb) / calc(0.82 * var(--dsb-scrim-k, 0.45)));
-  --dsb-hero-3: rgb(var(--dsb-l-rgb) / calc(0.20 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.78 * var(--dsb-scrim-k, 0.45)));
-  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.68 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.40 * var(--dsb-scrim-k, 0.45)));
-  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.45)));
+  background-color: rgb(var(--dsb-l-rgb)) !important;
+  --dsb-fade-1: rgb(var(--dsb-l-rgb) / calc(0.08 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-2: rgb(var(--dsb-l-rgb) / calc(0.22 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-3: rgb(var(--dsb-l-rgb) / calc(0.78 * var(--dsb-scrim-k, 0.35)));
+  --dsb-fade-4: rgb(var(--dsb-l-rgb) / calc(1.00 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-1: rgb(var(--dsb-l-rgb) / calc(0.68 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-2: rgb(var(--dsb-l-rgb) / calc(0.40 * var(--dsb-scrim-k, 0.35)));
+  --dsb-shade-3: rgb(var(--dsb-l-rgb) / calc(0.12 * var(--dsb-scrim-k, 0.35)));
 }
 
 /* 右栏阅读面恢复官方材质（浅色壳）：皮肤把 #root 内的 bg-base / bg-layer-*
@@ -116,17 +112,24 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.h
   color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 40%, var(--dsw-alias-label-primary));
 }
 
-/* 首页：hero scrim，左重右透 */
-html[data-dsb-on] .dsb_scrim:not(:has([data-conversation-scroll])) {
-  background-image: linear-gradient(90deg, var(--dsb-hero-1) 0%, var(--dsb-hero-2) 50%, var(--dsb-hero-3) 84%, transparent 100%);
+/* 代码块与行内代码稳底托护（0.5.0 高透黄金档下保持代码清晰可读；不动 pre > code 语法高亮色）。 */
+html[data-dsb-on]:has(body[data-ds-dark-theme]) #root pre {
+  background: rgb(var(--dsb-d-rgb) / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.08);
 }
-
-/* 对话页：task-fade（纵向收底）+ task-shade（横向文字列轻罩）。
- * 注意 :has 判据挂在 html（conversation 容器不是 scrim 的后代）*/
-html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
-  background-image:
-    linear-gradient(180deg, var(--dsb-fade-1) 0%, var(--dsb-fade-2) 32%, var(--dsb-fade-3) 68%, var(--dsb-fade-4) 100%),
-    linear-gradient(90deg, var(--dsb-shade-1) 0%, var(--dsb-shade-2) 48%, var(--dsb-shade-3) 100%);
+html[data-dsb-on]:has(body[data-ds-dark-theme]) #root :not(pre) > code {
+  background: rgb(var(--dsb-d-rgb) / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--dsw-alias-label-primary);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) #root pre {
+  background: rgb(255 255 255 / 0.74);
+  border: 1px solid rgb(15 17 21 / 0.08);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) #root :not(pre) > code {
+  background: rgb(255 255 255 / 0.74);
+  border: 1px solid rgb(15 17 21 / 0.08);
+  color: var(--dsw-alias-label-primary);
 }
 
 /* ---- 设置行（不挂 data-dsb-on 门控：off 态也要正常渲染；色值全走语义 token，
@@ -189,10 +192,9 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   font-size: var(--dsh-content-font-size, 14px);
 }
 
-/* 页签（2026-12-18 方案 A）：「我的皮肤」= 选择 + 当前皮肤的设置；「皮肤市场」= 浏览上千条
- * 远端皮肤。此前两者串在一条长页面里，市场一加载就把排在它后面的透出度滑杆越推越远
- * （无限列表的「够不到底部」问题）。页签栏是第一级吸顶，市场工具栏靠 --dsb-tabs-h 定位在
- * 第二级。通栏到面板内边距边缘，让滚动定位时有整条标题的观感。
+/* 页签（2026-12-18 方案 A）：「我的皮肤」= 已安装与导入管理；「皮肤市场」= 浏览上千条
+ * 远端皮肤。页签栏是第一级吸顶，市场工具栏靠 --dsb-tabs-h 定位在第二级。
+ * 通栏到面板内边距边缘，让滚动定位时有整条标题的观感。
  * 吸顶是相对滚动容器的「内容盒」定位的：top: 0 会停在面板上内边距之下 24px，那 24px 里会
  * 漏出从下面滚过的内容（实测）。所以向上偏移一个内边距、并把这段加进自身高度和上内边距，
  * 吸顶时正好从面板顶边盖到页签底边；工具栏停在页签底边（内容盒顶 + 页签可见高度）。 */
@@ -287,13 +289,6 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   background: var(--dsw-alias-interactive-bg-hover-danger, rgba(220, 38, 38, 0.12));
   border-radius: var(--dsw-radius-sm, 6px);
 }
-.dsb_panelSliders {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 20px;
-  max-width: 420px;
-}
 .dsb_panelGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -369,22 +364,7 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   position: relative;
 }
 
-/* ---- 背景透出度滑杆 ---- */
-.dsb_panelSlider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 20px;
-  max-width: 420px;
-}
-.dsb_panelSliderLabel {
-  white-space: nowrap;
-  color: var(--dsw-alias-label-secondary);
-  font-size: var(--dsh-content-font-size, 14px);
-}
-
-/* 导入并应用后的提示：贴在面板视口底部（sticky bottom），滚到列表深处也看得见；带一个
- * 跳到「我的皮肤」去调透出度的入口，不自动跳页，保留用户的浏览位置。 */
+/* 导入或切换后的提示：贴在面板视口底部（sticky bottom），滚到列表深处也看得见。 */
 .dsb_notice {
   position: sticky;
   bottom: 12px;
@@ -424,32 +404,10 @@ html[data-dsb-on]:has([data-conversation-scroll]) .dsb_scrim {
   cursor: pointer;
 }
 
-/* 「当前皮肤」：滑杆紧跟所选的皮肤卡片，后面没有任何长列表，不需要翻过市场就够得着。 */
-.dsb_current {
-  margin-top: 20px;
-  padding-top: 14px;
-  border-top: 1px solid var(--dsw-alias-border-l1);
-}
-.dsb_currentName {
-  font-size: 14px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dsb_current .dsb_panelSlider {
-  margin-top: 4px;
-  max-width: 520px;
-}
-.dsb_panelSlider input[type="range"] {
-  flex: 1;
-  accent-color: var(--dsw-alias-state-business-primary);
-}
-
 /* ---- 侧栏毛玻璃（v0.4，zcode 同款 blur(24px) saturate(1.15)）----
  * 着色元素是 [data-slot="sidebar"] 的首个 div（sidebarCol，消费
  * --dsw-specific-sidebar-fill；CSS Modules 哈希类名不稳定，用结构选择器）。
- * 只加滤镜不改其底色——底色仍由 token 覆盖层按壳/透出度驱动。 */
+ * 只加滤镜不改其底色——底色仍由 token 覆盖层按明暗壳驱动。 */
 html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
   -webkit-backdrop-filter: blur(24px) saturate(1.15) !important;
   backdrop-filter: blur(24px) saturate(1.15) !important;
@@ -569,6 +527,36 @@ html[data-dsb-on] [data-slot="sidebar"] > div:first-child {
 }
 .dsb_gCard.dsb_busy {
   opacity: 0.7;
+}
+.dsb_gCardActive {
+  border-color: var(--dsw-alias-state-business-primary);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary);
+}
+.dsb_gBadge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary);
+  background: rgb(255 255 255 / 0.86);
+  border: 0.5px solid rgb(15 17 21 / 0.14);
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) .dsb_gBadge:not(.dsb_gBadgeActive) {
+  background: rgb(var(--dsb-d-rgb) / 0.82);
+  border-color: rgb(255 255 255 / 0.18);
+}
+.dsb_gBadgeActive {
+  color: #fff;
+  background: var(--dsw-alias-state-business-primary);
+  border-color: transparent;
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) .dsb_gBadge.dsb_gBadgeActive {
+  color: rgb(var(--dsb-d-rgb));
 }
 .dsb_gThumb {
   width: 100%;

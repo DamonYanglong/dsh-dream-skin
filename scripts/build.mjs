@@ -61,7 +61,7 @@ for (const id of themeIds) {
     tokens: dsw.tokens,
   };
   // 拆分：材质 token → #root 作用域 CSS；alpha 参数化为 --dsb-a-* 变量
-  // （applyTheme 按「背景透出度」实时缩放，面板滑杆直调）
+  // （applyAlphas 写入黄金预设，内置主题可通过 dsw.json 显式定制）
   const decls = [];
   /** bg-base → base；bg-layer-N → N */
   const alphaVarOf = (tokenName) => tokenName.replace(/^--dsw-alias-bg-(base|layer-(\d+))$/, (_, kind, n) => (kind === "base" ? "base" : n));
@@ -84,7 +84,7 @@ for (const id of themeIds) {
       layerRules.push(
         `/* ${id} 材质半透明化 · ${shell}壳（源自 dsw.json bg-* token；\n * ` +
           `#root 作用域 = 设置面板/菜单/浮层在 #root 外，保持官方材质；\n * ` +
-          `alpha 经 --dsb-a-* 由「背景透出度」实时缩放）*/\n` +
+          `alpha 经 --dsb-a-* 由黄金预设写入）*/\n` +
           `html[data-dsb-on][data-dsb-theme=${JSON.stringify(id)}]${not} #root {\n` +
           `${decls.map((d) => d.replace("--dsb-d-rgb", rgbVar)).join("\n")}\n}`,
       );
@@ -98,13 +98,13 @@ for (const [shell, not, rgbVar] of [
   ["浅", ":not(:has(body[data-ds-dark-theme]))", "--dsb-l-rgb"],
 ]) {
   layerRules.push(
-    `/* 导入主题兜底 · ${shell}壳：默认材质阶梯（62/62/72/82）；\n * ` +
+    `/* 导入主题兜底 · ${shell}壳：黄金默认材质阶梯（28/28/34/40）；\n * ` +
       `内置主题的专属规则（上方）特异性更高、覆盖本条 */\n` +
       `html[data-dsb-on]${not} #root {\n` +
-      `\t--dsw-alias-bg-base: rgb(var(${rgbVar}) / var(--dsb-a-base, 62%));\n` +
-      `\t--dsw-alias-bg-layer-1: rgb(var(${rgbVar}) / var(--dsb-a-1, 62%));\n` +
-      `\t--dsw-alias-bg-layer-2: rgb(var(${rgbVar}) / var(--dsb-a-2, 72%));\n` +
-      `\t--dsw-alias-bg-layer-3: rgb(var(${rgbVar}) / var(--dsb-a-3, 82%));\n}`,
+      `\t--dsw-alias-bg-base: rgb(var(${rgbVar}) / var(--dsb-a-base, 28%));\n` +
+      `\t--dsw-alias-bg-layer-1: rgb(var(${rgbVar}) / var(--dsb-a-1, 28%));\n` +
+      `\t--dsw-alias-bg-layer-2: rgb(var(${rgbVar}) / var(--dsb-a-2, 34%));\n` +
+      `\t--dsw-alias-bg-layer-3: rgb(var(${rgbVar}) / var(--dsb-a-3, 40%));\n}`,
   );
 }
 

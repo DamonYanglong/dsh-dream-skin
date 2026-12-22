@@ -93,6 +93,28 @@ function relLum(rgb) {
 	return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
 }
 
+/**
+ * 保持色相与饱和度，二分压低亮度使 WCAG 相对亮度不超过上限。
+ * 绿色在相对亮度中权重占 71.5%，青/绿/黄色相在固定 L=38% 时亮度偏高，
+ * 浅色壳半透明画布上易发虚；向下取 0.1% 以保 hslCss 舍入后仍不越界。
+ */
+function clampLightnessForMaxLum(hue, sat, startL, maxRelLum = 0.045) {
+	const rHue = Number(hue.toFixed(1));
+	const rSat = Number(sat.toFixed(3));
+	const lumRounded = (lv) => relLum(hslToRgbArr([rHue, rSat, lv]).map(Math.round));
+	const l = clamp01(startL);
+	if (lumRounded(l) <= maxRelLum) return l;
+	let lo = 0, hi = l;
+	for (let i = 0; i < 20; i += 1) {
+		const mid = (lo + hi) / 2;
+		if (lumRounded(mid) <= maxRelLum) lo = mid;
+		else hi = mid;
+	}
+	let out = Math.floor(lo * 1000) / 1000;
+	while (out > 0 && lumRounded(out) > maxRelLum) out = Number((out - 0.001).toFixed(3));
+	return Math.max(0, out);
+}
+
 /** [h,s,l(,a)] → "hsl(H S% L%)" 或 "hsl(H S% L% / a)"。 */
 const hslCss = ([h, s, l], a) =>
 	a === undefined
@@ -158,7 +180,7 @@ function derivePalettes(srcColors, baseRgb) {
 			fgSubtle: hslCss([h, sat(0.18), 0.36]),
 			fgSubtlest: hslCss([h, sat(0.15), 0.52]),
 			border: (a) => hslCss([borderHue, aSat, 0.32], a),
-			brand: hslCss([aHue, aSat, 0.38]),
+			brand: hslCss([aHue, aSat, clampLightnessForMaxLum(aHue, aSat, 0.38, 0.045)]),
 			hoverFill: hslCss([aHue, aSat, 0.5], 0.18),
 			scrollbar: "var(--dsw-static-neutral-200)",
 			scrollbarHover: "var(--dsw-static-neutral-300)",
@@ -168,15 +190,14 @@ function derivePalettes(srcColors, baseRgb) {
 }
 
 /** 侧栏专用衬底（官方 token：「Sidebar column and title-row background」）：
- *  高不透明度主题色纱，与透出度滑杆解耦——侧栏可读性不随「拉满看图」牺牲，
- *  并与右侧主区（半透明、透出背景图）形成 zds 式的层次差。 */
+ *  高不透明度主题色纱，与右侧主区（清透半透明、透出背景图）形成 zds 式的层次差。 */
 const withSidebarFill = (tokens) => ({
 	...tokens,
 	// 官方侧栏有两层元素都消费此 token（sidebarCol + root/quietBars）同位叠加。
-	// alpha 随「透出度」滑杆按比例联动，两壳都用主题暗调纱（v30：macOS
-	// "深色侧栏+浅色内容"经典布局，左暗右亮；浅壳浓度较低保深色文字可读）
+	// 两壳都用主题暗调纱（v30：macOS "深色侧栏+浅色内容"经典布局，左暗右亮；
+	// 浅壳浓度较低保深色文字可读）
 	"--dsw-specific-sidebar-fill": {
-		light: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 28%))",
+		light: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 22%))",
 		dark: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))",
 	},
 });

@@ -8,20 +8,19 @@
 工程范式从「CDP 注入」迁移到「DSH 插件体系」——无调试端口、无 app 改写，
 安装即组合，卸载即还原。
 
-**状态：v0.4.0 可用版本**（P0 已修复并真机验证；gallery 导入 / ZIP 导入 / 明暗双壳 / off 还原
-全部 E2E 通过，验收记录见 [docs/PLAN-0.4.md](docs/PLAN-0.4.md)）。
+**状态：v0.5.0（开发分支待确认发布）**（移除透出度滑杆收敛为黄金预设，修复焦点/明暗兜底色/整图读盘缺陷，并升级浅色壳对比度、代码托底、左构图镜像与市场防重导入；方案见 [docs/PLAN-0.5.md](docs/PLAN-0.5.md)）。
 
 ## 功能
 
 | 能力 | 说明 |
 |---|---|
 | 内置主题 | `gothic-void-crusade`（素材 MIT，见 NOTICE.md） |
-| **皮肤市场** | 独立页签，内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索，滚到底自动加载），点击卡片即下载（sha256 校验）→ 落盘 → 自动选中并给出提示 |
-| ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录）与 zcode-dream-skin 主题包 |
-| 画布 | `cover` + 兴趣中心检测（上游 `analyzeArt` 移植）锚定构图；新图预解码后原子提交（无闪） |
-| scrim | 首页/对话页方向渐变（task-fade 纵向 + task-shade 横向），强度随「背景透出度」滑杆缩放（底线 0.35） |
-| 侧栏 | 主题暗调纱（暗壳近实底 / 浅壳中等）+ `blur(24px) saturate(1.15)` 毛玻璃，可读性不随透出度牺牲 |
-| 语义色 | 文字/边框/强调/链接/滚动条按主题调色板重绑（`derivePalettes` 移植，源文字色亮度门槛兜底） |
+| **皮肤市场** | 独立页签，内浏览 [dreamskin.cc/gallery](https://dreamskin.cc/gallery)（推荐/最新/热门/精选、搜索，滚到底自动加载），显示「使用中 / 已导入」角标，点击已导入同版本直接切换，新版本原地更新 |
+| ZIP / 文件夹导入 | 兼容 Codex Dream Skin 包（`theme.json` + `background.*`，扁平或单层目录，自动过滤 macOS `__MACOSX/` 与 `._*`）与 zcode-dream-skin 主题包，颜色统一归一 |
+| 画布 | `cover` + 显式作者焦点优先（缺省走上游 `analyzeArt` 兴趣中心检测）锚定构图；新图预解码后原子提交（无闪） |
+| scrim | 对话页方向渐变（task-fade 纵向 + task-shade 横向，左构图 `fx < 0.42` 自动 `270deg` 镜像），开箱即用黄金预设（系数 `0.35`） |
+| 侧栏 | 主题暗调纱（暗壳 `0.50` 双层近实底 / 浅壳 `0.22`）+ `blur(24px) saturate(1.15)` 毛玻璃 |
+| 语义色与代码托底 | 文字/边框/强调/链接/滚动条按主题调色板重绑（浅色壳 `brand/link` 按 WCAG 相对亮度 `≤ 0.045` 封顶）；代码块与行内代码稳底托护 |
 | 明暗双壳 | 跟随 DSH 外观偏好，scrim/材质/侧栏各出双套；切换主题即重绑覆盖层 |
 | 设置页保留官方 | 材质半透明只作用于 `#root`，设置面板/菜单 portal 在外保持官方不透明 |
 | 完整还原 | 选「官方默认」或禁用插件 = 移除覆盖层、清空画布变量、撤滤镜，零残留 |
@@ -31,13 +30,13 @@
 浏览器插件包经 DSH client-modules 加载：Host 半侧发内置图（immutable 路由）并代理
 dreamskin.cc（列表/缩略图/下载，浏览器 CORS 不放行本机），`ctx.theme.overrideTokens`
 覆盖层按明/暗双值重绑语义 token，插件样式表挂 scrim 骨架与侧栏滤镜，
-volatile Config `theme`/`visibility` 字段经官方 settings 边界持久化。
+volatile Config `theme` 字段经官方 settings 边界持久化（`visibility` 与 `bgPosX` 保留作历史配置兼容并忽略其值）。
 详见 [docs/DESIGN.md](docs/DESIGN.md) 与 [docs/capabilities.md](docs/capabilities.md)。
 
 ## 安装
 
 - **本地目录**（开发）：DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`（link 形态）。
-- **npm（已发布）**：`dsh-dream-skin-gallery@0.4.0` —— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery`（24 小时内的新版本需写明版本号 `@0.4.0`）。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
+- **npm（已发布基线）**：`dsh-dream-skin-gallery@0.4.2`（`0.5.0` 本地打包待确认发布）—— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery`。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
 - **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
 - 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
   `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。

@@ -12,9 +12,9 @@
 
 | 接口 | 用途 | 使用位置 | 失效时的表现 |
 |---|---|---|---|
-| `body[data-ds-dark-theme]` | 明暗壳判据：属性存在 = 深色壳。由 ui-theme 的启动脚本设置、ui-layout 的主题呈现器维护 | JS：`src/client/40-engine.js` 的 `applyTheme`（决定 html 兜底色取暗调还是浅调）。CSS：`src/client/skeleton.css`（暗壳 scrim 端点、浅壳 scrim 端点、右栏材质恢复规则的浅色壳门控） | 规则恒走同一分支：另一壳的 scrim 端点不生效、html 兜底色选错壳；右栏「恢复官方浅色材质」在深色壳里也会生效 |
+| `body[data-ds-dark-theme]` | 明暗壳判据：属性存在 = 深色壳。由 ui-theme 的启动脚本设置、ui-layout 的主题呈现器维护 | CSS：`src/client/skeleton.css`（暗/浅壳响应式 `html` 兜底色、暗/浅壳 scrim 端点、右栏材质恢复与左栏小字规则的浅色壳门控、会话页头部 R4、代码块与行内代码稳底规则） | 规则恒走同一分支：另一壳的 scrim 端点与 `html` 兜底色不生效；右栏「恢复官方浅色材质」在深色壳里也会生效 |
 | `#root` | 材质半透明化的作用域。应用本体在 `#root` 内；设置面板、菜单等浮层在 `#root` 外，因而保持官方不透明材质。`#root` 元素本身由宿主页面创建（创建处本次未定位，待核对） | CSS：`src/client/skeleton.css` 的透明守卫（`html[data-dsb-on] #root`）。材质规则由 `scripts/build.mjs` 在构建期生成并追加在 skeleton 末尾：内置主题为 `html[data-dsb-on][data-dsb-theme="<id>"] #root`，导入主题为通用的 `html[data-dsb-on] #root` 兜底 | 官方白底盖住背景图（守卫失配），或半透明材质扩散到设置面板 / 浮层（作用域判据失配） |
-| `[data-conversation-scroll]` | 对话页判据（ui-chat 会话滚动容器的标记） | CSS：`src/client/skeleton.css` 中 `.dsb_scrim` 的首页 / 对话页两条规则。注意：画布改为 body 背景三层之后，JS 已不再创建 `.dsb_scrim` 元素，这两条规则当前是否还有匹配元素**待核对**。现行仍使用该判据的是 `scripts/shot.mjs` 的页面探针 | 若两条规则确已无匹配元素，则无用户可见影响；`shot.mjs` 探针的 `conversation` 恒为 false |
+| `[data-conversation-scroll]` | 对话页判据（ui-chat 会话滚动容器的标记） | 0.5.0 已从 `src/client/skeleton.css` 移除孤儿 `.dsb_scrim` 规则；插件运行时代码不再依赖该锚点，仅 `scripts/shot.mjs` 的页面探针继续使用 | `shot.mjs` 探针的 `conversation` 恒为 false |
 | `[data-slot="<key>"]` | 宿主渲染器为具名槽输出的锚点元素：`data-slot` 标记槽的位置，`data-plugin` 标出内容提供方 | 本插件只用它的具体实例（下面各行） | 下面各行的锚点全部失配 |
 | `[data-slot="sidebar"]` | 左栏槽位锚点 | CSS：`src/client/skeleton.css` 的侧栏毛玻璃规则 `[data-slot="sidebar"] > div:first-child` | 侧栏毛玻璃不生效 |
 | `main` 槽所在的面板容器（不提供滚动） | 皮肤面板挂在 `main` 槽里；宿主不替面板页滚动（中间列 `overflow: hidden`），所以面板必须自己限高、自己滚动 | CSS：`src/client/skeleton.css` 的 `.dsb_panel`（滚动容器）、`.dsb_tabs` 与 `.dsb_galleryControls`（两级吸顶）；守卫：`scripts/verify-skeleton.mjs` 的 R3 | 若宿主日后改为给面板页提供滚动容器，面板会出现双滚动条（可滚动但多一条），届时应改为复用宿主容器 |
@@ -30,19 +30,19 @@
 
 | 接口 | 用途 | 使用位置 | 失效时的表现 |
 |---|---|---|---|
-| `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-layer-3` | 材质 token（应用底色与各级凸起表面的底色）。皮肤在 `#root` 内把它们改成半透明主题色，让背景图透出 | 改写：`scripts/build.mjs` 生成的 `#root` 作用域规则——内置主题取自 `themes/<id>/dsw.json` 的 bg-* 条目，导入主题走通用兜底规则；透明度由 `src/client/40-engine.js` 的 `applyAlphas` 经 `--dsb-a-*` 变量按「背景透出度」缩放。恢复：`src/client/skeleton.css` 的右栏规则（仅浅色壳）。消费：`skeleton.css` 中面板卡片等自绘样式 | 背景图透不出（材质仍不透明），或设置面板一并透明；token 改名后右栏恢复规则静默失配 |
+| `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1`、`--dsw-alias-bg-layer-2`、`--dsw-alias-bg-layer-3` | 材质 token（应用底色与各级凸起表面的底色）。皮肤在 `#root` 内把它们改成半透明主题色，让背景图透出 | 改写：`scripts/build.mjs` 生成的 `#root` 作用域规则——内置主题取自 `themes/<id>/dsw.json` 的 bg-* 条目，导入主题走通用兜底规则；透明度由 `src/client/40-engine.js` 的 `applyAlphas` 经 `--dsb-a-*` 变量写入 0.5.0 黄金预设（`0.28/0.28/0.34/0.40`）。恢复：`src/client/skeleton.css` 的右栏规则（仅浅色壳）。消费：`skeleton.css` 中面板卡片等自绘样式 | 背景图透不出（材质仍不透明），或设置面板一并透明；token 改名后右栏恢复规则静默失配 |
 | `--dsw-static-neutral-bluish-00` | 官方浅色壳材质的原值（纯白）。右栏规则用它恢复 | `src/client/skeleton.css` 的右栏规则 | 右栏上的材质声明成为无效值，回到继承 `#root` 的半透明材质，即修复前的症状 |
 | `--dsw-specific-sidebar-fill` | 官方 token「Sidebar column and title-row background」。皮肤用它给左栏铺主题色纱（明暗各一值） | 覆盖：`src/client/20-color.js` 的 `withSidebarFill`；纱的透明度由 `src/client/40-engine.js` 的 `applyAlphas` 写入 `--dsb-a-side-l` / `--dsb-a-side-d` | 左栏回到官方底色，主题色纱消失；左栏文字在亮图下的可读性变差 |
 | `--dsw-alias-label-primary`、`--dsw-alias-label-secondary`、`--dsw-alias-label-tertiary` | 文字色 token。导入主题按调色板重绑；面板与设置行的自绘样式也消费它们 | 重绑：`src/client/20-color.js` 的 `deriveTokens`（导入主题）；内置主题的值在 `themes/<id>/dsw.json`，构建期注入。消费：`src/client/skeleton.css`（面板、设置行、卡片等） | 皮肤下的文字不再跟随主题；自绘面板的文字对比度随壳变差 |
 
 ## 3. 设置通道
 
-`theme` / `visibility` 是 volatile Config，读写全部经宿主的设置通道；插件自己不读写 profile 文件。
+`theme` 是活跃 volatile Config，`visibility` 与 `bgPosX` 仅保留在 schema 中兼容历史持久化值（运行时忽略）。读写全部经宿主的设置通道；插件自己不读写 profile 文件。
 设置命名空间 = profile 条目 id = `dsh-dream-skin-gallery`。
 
 | 接口 | 用途 | 使用位置 | 失效时的表现 |
 |---|---|---|---|
-| `ctx.configForms.get(ns)` | 取得本插件命名空间的表单：`getSnapshot()` 读值、`subscribe()` 监听、`set()` 写单个字段 | `src/client/00-const.js`（`ENTRY_ID`）；`src/client/90-apply.js`（取表单、订阅后驱动 `engine.sync`、调试句柄 `setTheme`）；`src/client/40-engine.js`（读 `theme` / `visibility`）；`src/client/50-components.js`（`form.set`） | 快照停在 `unavailable`：`theme` 读作 `off`，皮肤不生效；写入被拒 |
+| `ctx.configForms.get(ns)` | 取得本插件命名空间的表单：`getSnapshot()` 读值、`subscribe()` 监听、`set()` 写单个字段 | `src/client/00-const.js`（`ENTRY_ID`）；`src/client/90-apply.js`（取表单、订阅后驱动 `engine.sync`、调试句柄 `setTheme`）；`src/client/40-engine.js`（读 `theme`）；`src/client/50-components.js`（`form.set`） | 快照停在 `unavailable`：`theme` 读作 `off`，皮肤不生效；写入被拒 |
 | `settings/describe`（Host Remote） | 返回宿主当前所有**活跃**插件条目的命名空间视图：`ns`、`schema`、`value`、`base`、`user`、`revision` 等。`configForms` 的数据由它派生；本插件不直接调用 | 宿主包 `@deepseek-ai/dsh-client-ui-settings`（设置镜像） | 本插件的命名空间不在返回清单里 → 表单 `unavailable`、修订号为 `undefined`（见 [TROUBLESHOOTING](TROUBLESHOOTING.md) §2） |
 | `settings/mutate`（Host Remote） | 提交写入，返回写后的命名空间视图。`configForms` 的 `set()` 最终调用它 | 同上（表单控制器）；本插件经 `form.set()` 间接触发 | 宿主拒绝时 `set()` 返回 `false`。本插件的调用处不检查返回值，用户看不到提示 |
 
