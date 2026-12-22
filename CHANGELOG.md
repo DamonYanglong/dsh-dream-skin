@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.5.0（2026-12-22）
-- **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设与明暗对称体验。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰、深色壳 `baseTone` 微提色相至午夜暗调（`L=6.8%, sat×0.75`）；明暗侧栏对称采用通透毛玻璃纱（浅壳 `0.44` 双层≈69%、暗壳 `0.42` 双层≈66%）；Scrim 区分**首页全透看图态**与**会话阅读局部托字双态**（`:has([data-conversation-scroll])`，人物侧仍保持 83%+ 裸露）；深色壳会话页头部对称补齐主题暗调毛玻璃承托（`R4`），右栏深色壳同步恢复官方深色实底（`R1`）。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
+- **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设与明暗对称体验。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰、深色壳 `baseTone` 微提色相至午夜暗调（`L=6.8%, sat×0.75`）；明暗侧栏对称采用通透毛玻璃纱（浅壳 `0.44` 双层≈69%、暗壳 `0.42` 双层≈66%）；Scrim 以 `[data-phase="active"]` 精准区分**首页全透看图态**与**会话阅读局部托字双态**；会话页头部仅在激活会话态显示，且浅色壳顶栏改用与左边栏同源的 `rgb(var(--dsb-l-rgb) / 0.70)` 毛玻璃消除色温割裂、深色壳对称补齐暗调毛玻璃（`R4`），首页空态恢复官方透明通顶；右栏双壳对称恢复官方实底（`R1`）。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
 - **修复：作者标定焦点 `fx / fy` 被 `detectInterestCenter` 无条件覆盖的死代码缺陷。** 当源清单显式给出合法数值时落盘 `focusExplicit: true` 并直接跳过 96×96 Canvas 扫描；无显式焦点时落盘 `fx: null, fy: null, focusExplicit: false` 并回退自动检测；兼容旧 `skin.json`（无 `focusExplicit` 字段时，非默认 `(0.5, 0.5)` 视为显式焦点）。
 - **修复：在线切换 DSH 明/暗外观时 `html` 兜底色不跟随，并清理孤儿 `.dsb_scrim` 与 `--dsb-hero-1..3`。** 移除 `applyTheme` 对 `html` 的内联 `background-color` 写入，改用 `skeleton.css` 中基于 `:has(body[data-ds-dark-theme])` 的响应式兜底规则。
 - **修复：`/list` 路由整图读盘 I/O 放大。** `indexBuiltins()` 与 `listSkins()` 改用单次 `stat(imagePath)` 的 `st.size` 与 `st.mtimeMs` 生成版本号 `rev`。

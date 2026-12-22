@@ -144,13 +144,15 @@ if (!errors.some((e) => e.startsWith("R3"))) pass("R3 面板滚动契约 + 页�
 //   2) 该头部里的页签文字用 color-mix 把主色（选中）/ 三级文字色（未选中）混入一级文字色——
 //      混出来的颜色够不够深，由 verify-color 的数值守卫按最坏情况把关；
 //   3) 同锚点的规则都必须带浅色壳门控（深色壳的文字是浅色、本就清晰，不动）。──
-const HEADER_ANCHOR = '[data-slot="conversation.header"] > header';
-const headerRules = rules.filter((r) => r.selector.includes(HEADER_ANCHOR));
+const HEADER_ANCHOR = '[data-phase="active"] [data-slot="conversation.header"] > header';
+const headerRules = rules.filter((r) => r.selector.includes('[data-slot="conversation.header"] > header'));
 const headerSurface = headerRules.find((r) => r.selector === `${LIGHT_GATE} ${HEADER_ANCHOR}`);
 if (!headerSurface) errors.push(`R4 会话页头部承托面缺失：需 ${LIGHT_GATE} ${HEADER_ANCHOR}`);
 else {
 	const bg = decl(headerSurface.body, "background");
-	if (bg === null || /^(transparent|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/.test(bg)) errors.push("R4 会话页头部承托面须有非透明底色");
+	if (bg === null || /^(transparent|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/.test(bg) || !bg.includes("var(--dsb-l-rgb)")) {
+		errors.push("R4 浅色壳会话页头部承托面须使用与左栏同源的 rgb(var(--dsb-l-rgb) / alpha) 非透明底色");
+	}
 	if (!decl(headerSurface.body, "backdrop-filter")?.includes("blur")) errors.push("R4 会话页头部承托面须带 backdrop-filter: blur（把背景图平均掉）");
 }
 for (const [state, token] of [["true", "--dsw-alias-state-business-primary"], ["false", "--dsw-alias-label-tertiary"]]) {
@@ -167,9 +169,9 @@ else {
 	if (bg === null || /^(transparent|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\))$/.test(bg)) errors.push("R4 深色壳会话页头部承托面须有非透明底色");
 	if (!decl(darkHeaderSurface.body, "backdrop-filter")?.includes("blur")) errors.push("R4 深色壳会话页头部承托面须带 backdrop-filter: blur");
 }
-const ungatedHeader = headerRules.filter((r) => !r.selector.startsWith(LIGHT_GATE) && !r.selector.startsWith(DARK_GATE));
-if (ungatedHeader.length > 0) errors.push(`R4 会话页头部的规则必须带明/暗壳门控：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
-if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（明暗双壳毛玻璃承托面 + 浅色壳页签文字混深色墨）");
+const ungatedHeader = headerRules.filter((r) => (!r.selector.startsWith(LIGHT_GATE) && !r.selector.startsWith(DARK_GATE)) || !r.selector.includes('[data-phase="active"]'));
+if (ungatedHeader.length > 0) errors.push(`R4 会话页头部规则必须同时带明/暗壳与 [data-phase="active"] 门控（防止误刷首页空态）：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
+if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（仅激活会话态生效 + 浅壳与左栏同源浅调毛玻璃 + 深壳暗调毛玻璃）");
 
 // ── R5：插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场任务浮层与吸顶栏穿透下方实白卡片叠字）。
 // 槽出口 [data-slot="main"] 为 display: contents，主栏盒元素为其父 div；明暗双壳均须恢复四个材质 token
@@ -190,14 +192,14 @@ for (const anchor of MARKET_CONTAINERS) {
 }
 if (!errors.some((e) => e.startsWith("R5"))) pass("R5 插件管理与插件市场恢复官方不透明材质（明暗双壳四个材质 token + 主栏实底）");
 
-// ── R6：首页看图 vs 会话阅读双态 Scrim（明暗双壳进入 [data-conversation-scroll] 时均须有会话态变量覆盖）。──
+// ── R6：首页看图 vs 会话阅读双态 Scrim（明暗双壳进入激活会话 [data-phase="active"] 时均须有会话态变量覆盖）。──
 for (const [label, gate] of [["浅色壳", LIGHT_GATE], ["深色壳", DARK_GATE]]) {
-	const convRule = ruleOf(`${gate}:has([data-conversation-scroll])`);
+	const convRule = ruleOf(`${gate}:has([data-phase="active"])`);
 	if (!convRule || decl(convRule, "--dsb-shade-1") === null || decl(convRule, "--dsb-fade-3") === null) {
-		errors.push(`R6 ${label}会话双态 Scrim 缺失：需 ${gate}:has([data-conversation-scroll]) 覆盖 --dsb-shade-* / --dsb-fade-*`);
+		errors.push(`R6 ${label}会话双态 Scrim 缺失：需 ${gate}:has([data-phase="active"]) 覆盖 --dsb-shade-* / --dsb-fade-*`);
 	}
 }
-if (!errors.some((e) => e.startsWith("R6"))) pass("R6 首页高透 vs 会话阅读双态 Scrim（明暗双壳 :has([data-conversation-scroll]) 在位）");
+if (!errors.some((e) => e.startsWith("R6"))) pass("R6 首页高透 vs 会话阅读双态 Scrim（明暗双壳 :has([data-phase=\"active\"]) 在位）");
 
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);

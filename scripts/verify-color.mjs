@@ -133,10 +133,10 @@ if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 
 {
 	const css = readFileSync(join(root, "src/client/skeleton.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 	const GATE = "html[data-dsb-on]:not(:has(body[data-ds-dark-theme]))";
-	const A = '[data-slot="conversation.header"] > header';
+	const A = '[data-phase="active"] [data-slot="conversation.header"] > header';
 	const rulesOf = (needle) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim().startsWith(GATE) && m[1].includes(needle)).map((m) => m[2]);
 	const surface = rulesOf(A).find((b) => /background\s*:/.test(b) && /backdrop-filter\s*:/.test(b)) ?? "";
-	const alpha = Number(/background\s*:\s*rgb\(\s*255\s+255\s+255\s*\/\s*([\d.]+)\s*\)/.exec(surface)?.[1] ?? NaN);
+	const alpha = Number(/background\s*:\s*rgb\(\s*(?:255\s+255\s+255|var\(--dsb-l-rgb\))\s*\/\s*([\d.]+)\s*\)/.exec(surface)?.[1] ?? NaN);
 	const mixOf = (state) => {
 		const body = rulesOf(`[aria-selected="${state}"]`).find((b) => /color\s*:\s*color-mix/.test(b)) ?? "";
 		const m = /color\s*:\s*color-mix\(\s*in srgb\s*,\s*var\([^)]+\)\s+(\d+)%\s*,\s*var\(--dsw-alias-label-primary\)\s*\)/.exec(body);
@@ -153,8 +153,10 @@ if (!errors.length) pass("三套清单产出的全部 token 值均为合法 CSS 
 	const mix = (token, p) => token.map((v, i) => p * v + (1 - p) * INK[i]);
 	if (!(alpha > 0) || alpha >= 1) errors.push(`[V9] R4 承托面 alpha 读不到或不在 (0,1)：${alpha}`);
 	else {
-		const bandDark = lin(srgbOf(0.13) * (1 - alpha) + alpha); // 盖在最暗的图块上（亮度 0.13）
-		const bandMid = lin(srgbOf(0.4) * (1 - alpha) + alpha); // 盖在中亮图块上（亮度 0.4，实测中位数）
+		// --dsb-l-rgb 最坏浅调（L=97% 或内置 gothic 248 243 230）的 sRGB 下界约 0.95（比纯白 1.0 更保守）
+		const tintSrgb = surface.includes("var(--dsb-l-rgb)") ? 0.95 : 1;
+		const bandDark = lin(srgbOf(0.13) * (1 - alpha) + tintSrgb * alpha); // 盖在最暗的图块上（亮度 0.13）
+		const bandMid = lin(srgbOf(0.4) * (1 - alpha) + tintSrgb * alpha); // 盖在中亮图块上（亮度 0.4，实测中位数）
 		for (const [label, state, token] of [["选中（最亮主色）", "true", [57, 229, 224]], ["未选中（最浅三级色）", "false", [150, 156, 166]]]) {
 			const p = mixOf(state);
 			if (!(p >= 0 && p <= 1)) { errors.push(`[V9] R4 页签文字 aria-selected=${state} 的混色比例读不到`); continue; }
