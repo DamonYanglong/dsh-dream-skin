@@ -112,6 +112,41 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-slot="conversation.h
   color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 40%, var(--dsw-alias-label-primary));
 }
 
+/* 插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场「任务」浮层与吸顶栏
+ * 半透明穿透下方实心白卡片产生叠字）。插件页与 dshmarket 渲染在 #root 内，其浮层与吸顶头消费
+ * bg-layer-* / bg-base，而卡片消费未透明化的 --dsw-alias-settings-card-fill。对齐设置弹窗与
+ * R1 右栏思路，在两个主栏入口容器（槽出口 [data-slot="main"] 为 display:contents，取其父 div）
+ * 及 [data-plugin="dshmarket"] 上将明暗双壳四个材质 token 恢复为官方不透明原值，并给主栏容器
+ * 铺上实底 background-color。对话页与本皮肤面板不受影响。守卫：verify-skeleton R5。 */
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"]),
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="main"][data-plugin="dshmarket"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+  background-color: var(--dsw-alias-bg-base);
+}
+html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) [data-plugin="dshmarket"] {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-00);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"]),
+html[data-dsb-on]:has(body[data-ds-dark-theme]) div:has(> [data-slot="main"][data-plugin="dshmarket"]) {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
+  background-color: var(--dsw-alias-bg-base);
+}
+html[data-dsb-on]:has(body[data-ds-dark-theme]) [data-plugin="dshmarket"] {
+  --dsw-alias-bg-base: var(--dsw-static-neutral-bluish-950);
+  --dsw-alias-bg-layer-1: var(--dsw-static-neutral-bluish-875);
+  --dsw-alias-bg-layer-2: var(--dsw-static-neutral-bluish-850);
+  --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-800);
+}
+
 /* 代码块与行内代码稳底托护（0.5.0 高透黄金档下保持代码清晰可读；不动 pre > code 语法高亮色）。 */
 html[data-dsb-on]:has(body[data-ds-dark-theme]) #root pre {
   background: rgb(var(--dsb-d-rgb) / 0.52);

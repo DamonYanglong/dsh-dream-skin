@@ -160,6 +160,32 @@ const ungatedHeader = headerRules.filter((r) => !r.selector.startsWith(LIGHT_GAT
 if (ungatedHeader.length > 0) errors.push(`R4 会话页头部的规则必须带浅色壳门控（深色壳不动）：${ungatedHeader.map((r) => r.selector).join(" | ").slice(0, 160)}`);
 if (!errors.some((e) => e.startsWith("R4"))) pass("R4 会话页头部可读性（浅色壳承托面 + 页签文字混深色墨 + 深色壳不套用）");
 
+// ── R5：插件管理与插件市场恢复官方不透明材质（2026-12-22 用户反馈：插件市场任务浮层与吸顶栏穿透下方实白卡片叠字）。
+// 槽出口 [data-slot="main"] 为 display: contents，主栏盒元素为其父 div；明暗双壳均须恢复四个材质 token
+// 为官方原值并声明实底 background-color: var(--dsw-alias-bg-base)。──
+const DARK_GATE = "html[data-dsb-on]:has(body[data-ds-dark-theme])";
+const MARKET_CONTAINERS = [
+	'div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"])',
+	'div:has(> [data-slot="main"][data-plugin="dshmarket"])',
+];
+const OFFICIAL_DARK_MAP = [
+	["--dsw-alias-bg-base", "var(--dsw-static-neutral-bluish-950)"],
+	["--dsw-alias-bg-layer-1", "var(--dsw-static-neutral-bluish-875)"],
+	["--dsw-alias-bg-layer-2", "var(--dsw-static-neutral-bluish-850)"],
+	["--dsw-alias-bg-layer-3", "var(--dsw-static-neutral-bluish-800)"],
+];
+for (const anchor of MARKET_CONTAINERS) {
+	const lightHit = rules.find((r) => r.selector.split(",").map((s) => s.trim()).includes(`${LIGHT_GATE} ${anchor}`));
+	if (!lightHit || !MATERIAL_TOKENS.every((t) => decl(lightHit.body, t) === OFFICIAL_LIGHT) || decl(lightHit.body, "background-color") !== "var(--dsw-alias-bg-base)") {
+		errors.push(`R5 浅色壳插件市场实底规则缺失或不完整：${LIGHT_GATE} ${anchor}`);
+	}
+	const darkHit = rules.find((r) => r.selector.split(",").map((s) => s.trim()).includes(`${DARK_GATE} ${anchor}`));
+	if (!darkHit || !OFFICIAL_DARK_MAP.every(([t, want]) => decl(darkHit.body, t) === want) || decl(darkHit.body, "background-color") !== "var(--dsw-alias-bg-base)") {
+		errors.push(`R5 深色壳插件市场实底规则缺失或不完整：${DARK_GATE} ${anchor}`);
+	}
+}
+if (!errors.some((e) => e.startsWith("R5"))) pass("R5 插件管理与插件市场恢复官方不透明材质（明暗双壳四个材质 token + 主栏实底）");
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`[V1] verify-skeleton: ${e}`);
   process.exit(1);

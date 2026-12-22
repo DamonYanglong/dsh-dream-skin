@@ -21,6 +21,7 @@
 | `[data-slot="conversation.header"] > header` | 会话页头部（标题行 + 页签行）。皮肤开着且为浅色壳时给它加白色半透明承托 + 毛玻璃，并把页签文字混深 | CSS：`src/client/skeleton.css` 的 R4 段；守卫：`scripts/verify-skeleton.mjs` R4 + `scripts/verify-color.mjs` V9 | 插槽名是宿主的扩展面；宿主若改名，规则整体失效且守卫查不出，需以 `header-legibility` 实测为准 |
 | `div:has(> [data-slot="sidebar"])` | 左栏整列锚点（槽出口的父元素）。0.4.1 的左栏小字可读性规则（R2）在它上面重设二级 / 三级 / 说明文字 token | CSS：`src/client/skeleton.css` 的左栏小字可读性规则；守卫：`scripts/verify-skeleton.mjs` 的 R2 | 浅色壳下左栏的时间标签等小字回到 1.1:1，几乎看不见 |
 | `div:has(> [data-slot="rightbar"])` | 右栏整列锚点（0.4.1 新增）：在右栏列上把四个材质 token 恢复为官方浅色值。右栏列是 `#root` 的后代，在它上面直接声明即可覆盖从 `#root` 继承来的半透明值 | CSS：`src/client/skeleton.css` 的右栏材质恢复规则；守卫：`scripts/verify-skeleton.mjs` 的 R1 | 浅色壳下右栏内容重新垫在背景图上看不清。R1 只检查规则文本在场，查不出宿主改了锚点 |
+| `div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"])`、`div:has(> [data-slot="main"][data-plugin="dshmarket"])`、`[data-plugin="dshmarket"]` | 插件管理与插件市场主栏容器（0.5.0 新增）：槽出口 `[data-slot="main"]` 为 `display: contents`，在其父 `div` 与 `dshmarket` 挂载点上将明暗双壳四个材质 token 与主栏 `background-color` 恢复为官方不透明原值，防止任务下拉浮层与吸顶栏穿透下方卡片 | CSS：`src/client/skeleton.css` 的插件市场实底规则；守卫：`scripts/verify-skeleton.mjs` 的 R5 | 插件市场的任务浮层、吸顶搜索栏重新变半透明并与下方实心卡片叠字 |
 | `[data-sidebar-right-panel]` | 宿主右侧栏面板元素的标记（ui-sidebar-right 的面板节点）。**仅排查与端到端测试脚本用它定位面板**，插件代码不依赖 | 无（仓库内未引用，2026-12-18 检索） | 无 |
 
 ## 2. 主题 token

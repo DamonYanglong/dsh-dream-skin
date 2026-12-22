@@ -10,7 +10,8 @@
 - **体验：左构图人物横向 Scrim 自动镜像。** 水平焦点 `fx < 0.42` 时横向 `task-shade` 自动由 `90deg`（左重右透）切换为 `270deg`（右重左透），避免压暗左侧主体。
 - **体验：皮肤市场「使用中 / 已导入」角标与防重复克隆。** 精确匹配同 `versionId` 的已导入卡片点击直接免下载切换并提示；市场同 `sourceId` 更新版本时原地覆盖既有目录（旧扩展名图片同步清理），不追加 `-2` / `-3` 副本。
 - **兼容：本地 `/import` 颜色统一归一与 macOS ZIP 资源叉过滤。** `/import` 接入 `normColors(body.colors)`；客户端透传完整 10 项 `colors` 字段并过滤 `__MACOSX/` 与 `._*`；Node 端 `readZipEntries` 支持剥离安全单层顶层目录并拦截 `..`、绝对路径、盘符、`__MACOSX/` 与 `._*`。
-- **守卫**：`verify-inline` 适配响应式 `html` 兜底规则校验；`verify-color` 新增 `[V10]` 全色相（`0°/60°/120°/180°/240°/300°`）浅色壳 `brand` 亮度封顶断言；`smoke-test` 同步覆盖无滑杆渲染、历史 `visibility` 兼容、显式焦点优先、`fx < 0.42` 镜像 `270deg` 与市场卡片角标/免下载切换。
+- **修复：插件管理与插件市场界面浮层/吸顶栏半透明穿透叠字。** 插件管理页与 `dshmarket` 渲染在 `#root` 内，其任务下拉浮层、详情框与吸顶筛选头消费 `bg-layer-*` / `bg-base`，此前被透明化后压在实心白底卡片上严重叠字。现对齐设置弹窗与右栏思路，在 `div:has(> [data-slot="main"][data-plugin="@deepseek-ai/dsh-client-ui-plugin-manager"])`、`div:has(> [data-slot="main"][data-plugin="dshmarket"])` 与 `[data-plugin="dshmarket"]` 上将明暗双壳四个材质 token 与主栏底色恢复为官方不透明原值（守卫：`verify-skeleton` R5）。
+- **守卫**：`verify-skeleton` 新增 `R5`（插件管理与插件市场双壳官方实底）；`verify-inline` 适配响应式 `html` 兜底规则校验；`verify-color` 新增 `[V10]` 全色相（`0°/60°/120°/180°/240°/300°`）浅色壳 `brand` 亮度封顶断言；`smoke-test` 同步覆盖无滑杆渲染、历史 `visibility` 兼容、显式焦点优先、`fx < 0.42` 镜像 `270deg` 与市场卡片角标/免下载切换。
 
 ## 0.4.2（2026-12-21）
 - **修复：亮色外观下会话页顶部的页签（对话 / 上下文 / 编队 等）不清晰，换哪张皮肤都一样。** 会话页头部
