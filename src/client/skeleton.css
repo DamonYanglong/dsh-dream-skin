@@ -73,16 +73,14 @@ html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="righ
   --dsw-alias-bg-layer-3: var(--dsw-static-neutral-bluish-00);
 }
 
-/* 左栏小字可读性（浅色壳）：浅色壳的左栏是「主题暗调纱」，实测呈中等亮度的灰蓝，
- * 而按浅底推导的二 / 三级文字是中灰——10px 的时间标签（每个会话右侧）对比度只有
- * 1.1:1，快捷键提示、「工作区」表头同理（用户反馈 2026-12-18）。在左栏列上把这三档
- * 文字改为「主题暗调混白」：暗调就是纱的本色，纱越深对比度越高，随皮肤变色而不写死
- * 灰。只作用于左栏列，主区的同档文字不变（那里是浅底）；一级文字不动以保留层次。
- * 深色壳的文字是浅色、本就清晰，不动。实测时间标签 1.1:1 → 约 3.3:1。守卫：R2。 */
+/* 左栏小字可读性与层次（浅色壳）：浅色壳左栏已升级为主题浅调清亮毛玻璃纱（双层 0.44 合成≈69%），
+ * 背后透出局部壁纸色彩时，按纯白底推导的中浅灰三级文字在深色图块上方仍易偏淡。
+ * 在左栏列上用「主题暗调混白」生成带主题色相的深灰墨（二级 76%、三级与说明 64%），
+ * 既与一级深色主字拉开柔和主次层级，又确保时间标签与工作区表头稳稳可读。深色壳不动。守卫：R2。 */
 html[data-dsb-on]:not(:has(body[data-ds-dark-theme])) div:has(> [data-slot="sidebar"]) {
-  --dsw-alias-label-secondary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 90%, white);
-  --dsw-alias-label-tertiary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
-  --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 82%, white);
+  --dsw-alias-label-secondary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 76%, white);
+  --dsw-alias-label-tertiary: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 64%, white);
+  --dsw-alias-label-caption: color-mix(in srgb, rgb(var(--dsb-d-rgb)) 64%, white);
 }
 
 /* 会话页头部的可读性（浅色壳；用户反馈 2026-12-21：亮色外观下顶部的「对话 / 上下文 / 编队」

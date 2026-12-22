@@ -194,10 +194,10 @@ function derivePalettes(srcColors, baseRgb) {
 const withSidebarFill = (tokens) => ({
 	...tokens,
 	// 官方侧栏有两层元素都消费此 token（sidebarCol + root/quietBars）同位叠加。
-	// 两壳都用主题暗调纱（v30：macOS "深色侧栏+浅色内容"经典布局，左暗右亮；
-	// 浅壳浓度较低保深色文字可读）
+	// 浅色壳用主题浅调清亮毛玻璃纱（双层 0.44 合成≈68.6%，对齐 AGY 浅冰青侧栏，与提亮后的主区浑然一体）；
+	// 深色壳用主题暗调深色毛玻璃纱（双层 0.50 合成=75% 近实底）。
 	"--dsw-specific-sidebar-fill": {
-		light: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 22%))",
+		light: "rgb(var(--dsb-l-rgb) / var(--dsb-a-side-l, 44%))",
 		dark: "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))",
 	},
 });

@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.5.0（2026-12-22）
-- **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；考虑宿主双层全屏布局框同位消费 `bg-base`，将默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰，暗壳侧栏 `0.50`、浅壳侧栏 `0.22`，Scrim 系数固定为 `0.24`（壁纸主体透出率对齐 82%–85%）。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
+- **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；考虑宿主双层全屏布局框同位消费 `bg-base`，将默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰，浅壳侧栏改用主题浅调清亮毛玻璃纱（单层 `0.44`、双层合成约 `69%`）与提亮后的主区统一，暗壳侧栏保持 `0.50` 深色纱，Scrim 系数固定为 `0.24`。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
 - **修复：作者标定焦点 `fx / fy` 被 `detectInterestCenter` 无条件覆盖的死代码缺陷。** 当源清单显式给出合法数值时落盘 `focusExplicit: true` 并直接跳过 96×96 Canvas 扫描；无显式焦点时落盘 `fx: null, fy: null, focusExplicit: false` 并回退自动检测；兼容旧 `skin.json`（无 `focusExplicit` 字段时，非默认 `(0.5, 0.5)` 视为显式焦点）。
 - **修复：在线切换 DSH 明/暗外观时 `html` 兜底色不跟随，并清理孤儿 `.dsb_scrim` 与 `--dsb-hero-1..3`。** 移除 `applyTheme` 对 `html` 的内联 `background-color` 写入，改用 `skeleton.css` 中基于 `:has(body[data-ds-dark-theme])` 的响应式兜底规则。
 - **修复：`/list` 路由整图读盘 I/O 放大。** `indexBuiltins()` 与 `listSkins()` 改用单次 `stat(imagePath)` 的 `st.size` 与 `st.mtimeMs` 生成版本号 `rev`。

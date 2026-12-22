@@ -458,7 +458,7 @@ assert.equal(overrideLayer.tokens["--dsw-alias-label-primary"].light, "var(--dsw
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-layer-1"], undefined, "material tokens NOT in global override (scoped to #root instead)");
 assert.equal(overrideLayer.tokens["--dsw-alias-bg-base"], undefined);
 assert.equal(htmlEl.style.map.get("--dsb-a-base"), "0.060", "golden preset base alpha 0.060 (two nested full-screen frames stay ~88% clear)");
-assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.220", "golden preset light sidebar veil 0.220");
+assert.equal(htmlEl.style.map.get("--dsb-a-side-l"), "0.440", "golden preset light sidebar veil 0.440 (two layers ~68.6% frosted light tint)");
 assert.equal(htmlEl.style.map.get("--dsb-a-side-d"), "0.500", "golden preset dark sidebar veil 0.500");
 assert.equal(htmlEl.style.map.get("--dsb-a-3"), "0.340", "golden preset layer-3 alpha 0.340");
 assert.equal(htmlEl.style.map.get("--dsb-scrim-k"), "0.240", "golden preset scrim strength fixed at 0.240");
@@ -544,7 +544,7 @@ await new Promise((resolve) => setImmediate(resolve)); // 预解码提交
 assert.equal(overrideLayer.source, "dsh-dream-skin-gallery");
 const sidebarFill = overrideLayer.tokens["--dsw-specific-sidebar-fill"];
 assert.equal(sidebarFill.dark, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-d, 50%))", "dark-shell sidebar veil: near-solid, zds 0.72-0.84 parity (v29)");
-assert.equal(sidebarFill.light, "rgb(var(--dsb-d-rgb) / var(--dsb-a-side-l, 22%))", "light shell also uses dark-tone veil (dark sidebar + light content)");
+assert.equal(sidebarFill.light, "rgb(var(--dsb-l-rgb) / var(--dsb-a-side-l, 44%))", "light shell uses light-tone frosted veil matching bright canvas");
 const labels = overrideLayer.tokens["--dsw-alias-label-primary"];
 assert.equal(labels.dark, "hsl(225.2 6.8% 90.0%)", "dark shell passes the hsl source text through as-is (relLum 0.78 >= 0.5; hsl parsed since the 2026-12-18 fix)");
 assert.equal(labels.light, "hsl(210.0 5.0% 14.0%)", "light shell: too-bright source text (relLum 0.78 > 0.62) falls back to derived dark ink at 14.0% lightness");
