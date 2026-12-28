@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.1（2026-12-28）
+- **修复：DSH 升级到 0.4.0 后插件被判「不兼容」（`incompatible-version`），皮肤整体不生效。** 0.4.0–0.5.0 的
+  `engines.dsh` 是 `^0.3.0-rc.2`（上界 `<0.4.0`），DSH 升到 0.4.0-rc.1 后被拒。改为只限下界 `>=0.3.0-rc.2`：DSH
+  判定范围用 semver 的 `includePrerelease` 选项，此规则下只限下界会接受之后所有版本（含预发布版），以后 DSH 升级
+  无需重新发版。对 0.4.0-rc.1 逐项核对：插件依赖的宿主面（`webServer.register`、`theme.overrideTokens`、
+  `configForms`、`locale`、`slots`、三个槽名、DOM 锚点）全部仍在，升级指南四段（v0.3.0-rc.4 → v0.4.0-alpha.3）
+  无涉及。隔离 profile 实测：启动无 skipping，宿主路由 200，多皮肤头部可读性全部达标。
+  - 代价：宿主若真的破坏兼容，不会再被干净拒绝——升级 DSH 后按 `docs/TROUBLESHOOTING.md` §10 自检。
+  - 守卫：`verify-package` 新增 `J7`——自带的迷你范围求值器 `scripts/semver-lite.mjs` 先对 DSH 内置 semver 7.8.6
+    生成的标准答案表自检，再对 `engines.dsh` 跑策略表，最后核对本机正在运行的 DSH 版本。
+
 ## 0.5.0（2026-12-22）
 - **精简：移除「背景透出度」滑杆，回归开箱即用的高透黄金预设与明暗对称体验。** 移除「我的皮肤」页签底部的 `.dsb_current` / 滑杆区块及市场导入浮条上的「调整透出度」按钮；默认材质阶梯拆分为 `0.06 / 0.16 / 0.24 / 0.34`，浅色壳 `baseTone` 提亮至 `L=97%` 去灰、深色壳 `baseTone` 微提色相至午夜暗调（`L=6.8%, sat×0.75`）；明暗侧栏对称采用通透毛玻璃纱（浅壳 `0.44` 双层≈69%、暗壳 `0.42` 双层≈66%）；Scrim 以 `[data-phase="active"]` 精准区分**首页全透看图态**与**会话阅读局部托字双态**；会话页头部仅在激活会话态显示，且浅色壳顶栏改用与左边栏同源的 `rgb(var(--dsb-l-rgb) / 0.70)` 毛玻璃消除色温割裂、深色壳对称补齐暗调毛玻璃（`R4`），首页空态恢复官方透明通顶；右栏双壳对称恢复官方实底（`R1`）。`Config` schema 保留 `visibility` 字段（与 `bgPosX` 同级）并忽略其值，兼容历史 `cordis.patch.yml`。
 - **修复：作者标定焦点 `fx / fy` 被 `detectInterestCenter` 无条件覆盖的死代码缺陷。** 当源清单显式给出合法数值时落盘 `focusExplicit: true` 并直接跳过 96×96 Canvas 扫描；无显式焦点时落盘 `fx: null, fy: null, focusExplicit: false` 并回退自动检测；兼容旧 `skin.json`（无 `focusExplicit` 字段时，非默认 `(0.5, 0.5)` 视为显式焦点）。

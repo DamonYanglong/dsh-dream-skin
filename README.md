@@ -8,7 +8,7 @@
 工程范式从「CDP 注入」迁移到「DSH 插件体系」——无调试端口、无 app 改写，
 安装即组合，卸载即还原。
 
-**状态：v0.5.0**（移除透出度滑杆回归高透黄金预设，明暗双壳侧栏/会话顶栏毛玻璃与首页/对话双态 Scrim 对齐，修复焦点/明暗兜底色/整图读盘/插件市场穿透缺陷；详见 [CHANGELOG.md](CHANGELOG.md) 与 [docs/PLAN-0.5.md](docs/PLAN-0.5.md)）。
+**状态：v0.5.1**（兼容 DSH 0.4.0 及后续版本：`engines.dsh` 改为只限下界，DSH 升级后无需重新发版；0.5.0 移除透出度滑杆回归高透黄金预设，明暗双壳侧栏/会话顶栏毛玻璃与首页/对话双态 Scrim 对齐，修复焦点/明暗兜底色/整图读盘/插件市场穿透缺陷；详见 [CHANGELOG.md](CHANGELOG.md) 与 [docs/PLAN-0.5.md](docs/PLAN-0.5.md)）。
 
 ## 功能
 
@@ -36,7 +36,9 @@ volatile Config `theme` 字段经官方 settings 边界持久化（`visibility` 
 ## 安装
 
 - **本地目录**（开发）：DSH 中 `plugin_manager install_bundle <本仓库绝对路径>`（link 形态）。
-- **npm**：`dsh-dream-skin-gallery@0.5.0` —— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery@0.5.0`（24 小时内的新版本需写明版本号 `@0.5.0`）。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
+- **npm**：`dsh-dream-skin-gallery@0.5.1` —— DSH 中 `install_bundle dsh-dream-skin-gallery`，或 `dsh plugin add dsh-dream-skin-gallery@0.5.1`（24 小时内的新版本需写明版本号 `@0.5.1`）。注意 npm 上同名的 `dsh-dream-skin` 是另一个换肤插件，不是本包。
+- **宿主版本**：`engines.dsh: ">=0.3.0-rc.2"`，只限下界——DSH 升级后不需要重新发版（DSH 判定范围带
+  `includePrerelease`，只限下界即接受之后所有版本）。DSH 升级后的自检步骤见 [docs/TROUBLESHOOTING.md §10](docs/TROUBLESHOOTING.md)。
 - **tarball**：`npm pack` → `install_bundle <tarball 路径>`。
 - 依赖由宿主解析：`@deepseek-ai/schemastery` / `react` 为 **peerDependencies**（切勿改回
   `dependencies`——会在 profile 内装第二份 schemastery 导致设置命名空间消失，即 0.3.0 的 P0）。

@@ -5,6 +5,14 @@
 >
 > 核对基线（2026-12-18）：插件侧 = 分支 `fix/0.4.1-skin-colors-right-sidebar` 的工作区；宿主侧 = 本机已安装的
 > `@deepseek-ai/dsh` 0.3.0-rc.4（只读核对其包内源码与文档）。
+> 复核记录（2026-12-28）：宿主 `@deepseek-ai/dsh` 0.4.0-rc.1。下表全部条目在包内源码里仍在、名字未变
+> （`webServer.register` 在 dsh-host-webserver；`theme.overrideTokens` 在 dsh-client-ui-theme，且运行器守卫要求
+> 传两个参数 `(source, tokens)`；`configForms`、`settings.general.item` 在 dsh-client-ui-settings-general；
+> `locale` 在 dsh-client-locale；`main` / `sidebar.panellist` / `rightbar` 槽在 dsh-client-ui-layout 与
+> dsh-client-ui-sidebar；`data-slot` / `data-plugin` 由 dsh-client-ui-renderer 输出；`data-phase`、
+> `conversation.header` 在 dsh-client-ui-conversation；`data-ds-dark-theme` 在 dsh-client-ui-theme）。
+> 升级指南 v0.3.0-rc.4 → v0.4.0-alpha.3 四段逐条对照，无涉及本表的条目。隔离 profile 真机：启动无 skipping，
+> 宿主路由 200，皮肤与面板正常。
 > 「使用位置」只写到文件和函数 / 规则名，不写行号。「失效时的表现」是按代码路径的推断，未逐项实测。
 > 标「待核对」的条目是本次没能确认的。
 
@@ -76,16 +84,19 @@
 | `ctx.theme.overrideTokens(source, tokens)` | 注册主题 token 覆盖层：每个 token 给 `{ light, dark }` 两个值；同一 `source` 再次调用即整体替换；返回撤销函数 | `src/client/40-engine.js`（`applyTheme` 每次切换都重注册；`removeOverride` 在切换与卸载时撤销） | 文字、强调色、侧栏色纱不再随主题变化，或切换主题后残留上一个主题的值 |
 | `ctx.locale.register` / `ctx.locale.bind` | 注册文案词典、取翻译函数 | `src/client/90-apply.js`；词典在 `src/client/10-locale.js` | 面板与设置行的文案缺失 |
 | `ctx.effect` | 资源生命周期：样式表、表单订阅、卸载清理 | `src/client/90-apply.js` | 禁用插件或热更新后，样式表与画布变量残留 |
-| cordis 服务声明 `inject = ["theme", "configForms", "locale", "slots"]` | 声明客户端模块依赖的宿主服务 | `src/client/00-const.js`（声明）；`src/client/90-apply.js`（`exports.inject`） | 宿主缺任一服务时的加载行为未核对（待核对） |
+| cordis 服务声明 `inject = ["theme", "configForms", "locale", "slots"]` | 声明客户端模块依赖的宿主服务 | `src/client/00-const.js`（声明）；`src/client/90-apply.js`（`exports.inject`） | 四个服务在 0.3.0-rc.4 与 0.4.0-rc.1 都在；宿主缺任一服务时的加载行为未核对（待核对） |
 | `require("react")`（浏览器模块表） | 面板组件使用的 React，由宿主提供，不随插件打包 | `src/client/00-const.js` | 客户端模块加载失败 |
 | `ctx.webServer.register({ kind: "exact", path, handler })`（宿主半侧） | 注册 `/api/dsh-dream-skin-gallery/*` 本机路由（皮肤列表、资产、导入、删除、市场代理） | `src/node/index.js` 的 `apply`；路由表见 [ROUTE-INDEX.md](ROUTE-INDEX.md) | 面板拉不到皮肤列表与图片（`data-dsb-error` 记为 `import-list`） |
 
-表中所有名字都是 DSH 当前版本（0.3.0-rc.4）的实现细节：`[data-slot]`、`body[data-ds-dark-theme]`、各 token 名
+表中所有名字都是 DSH 当前版本（首次核对 0.3.0-rc.4，2026-12-28 在 0.4.0-rc.1 复核）的实现细节：`[data-slot]`、`body[data-ds-dark-theme]`、各 token 名
 出自官方 UI 包的样式与渲染器，设置通道与槽出自官方包的源码与文档，没有一份写明对第三方插件长期稳定。DSH 升级后，
 上表的每一行都可能静默失配——多数失配不报错，只是不生效或走错分支。
 
 ## 6. 升级 DSH 后怎么核对
 
+0. **兼容声明**：`package.json` 的 `engines.dsh` 只限下界，理论上不需要随版本改动；在 DSH 会话里跑 `npm run verify`，
+   `verify-package` 的 J7 会核对本机正在运行的 DSH 版本在范围内。被拒时的表现与处理见
+   [TROUBLESHOOTING.md](TROUBLESHOOTING.md) §10。
 1. **DOM 判据与锚点**：在真实页面里逐个确认选择器能匹配到元素（开发者工具，或 `scripts/shot.mjs --eval`）。
    槽的 key 可在宿主文档 `docs/subsystems/slots.md` 与各 UI 包的 README 里查。
 2. **token**：在 ui-theme 包的 `src/styles/design-platform.css` 与 `src/client/index.ts` 的 token 登记表里确认

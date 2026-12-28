@@ -116,7 +116,7 @@ src/client/
 | verify-bundle.mjs | 产物的外部 require 白名单 = {react}；`window.__ModuleLoader__.load` 恰一次；`exports.apply/inject` 存在 | practices.md 契约 |
 | verify-routes.mjs | 从 lib/index.js 静态提取路由 path 集合 == docs/ROUTE-INDEX.md（生成物）行集 | WE ROUTE-INDEX 范式 |
 | verify-structure.mjs | 每个新模块文件头含"职责/"不引用"声明；模块数 ≤12；单模块 ≤300 行 | WE 文件头纪律 |
-| verify-package.mjs | `npm pack --dry-run` 文件清单 ⊆ files 白名单；exports 四项齐全；engines.dsh 存在 | host-plugin.md 清单 |
+| verify-package.mjs | `npm pack --dry-run` 文件清单 ⊆ files 白名单；exports 四项齐全；engines.dsh 存在且按 DSH 判定语义覆盖预期版本（J7） | host-plugin.md 清单 |
 | verify-visual.mjs | 自截图管线（puppeteer）：M3 前后各截 3 主题 × 2 壳，像素差 ≤ 阈值（重构不改视觉） | 本里程碑特有 |
 
 命令：`npm run verify` = verify-* 全族 + smoke-test + build（ exit 0 才算过）。
