@@ -20,6 +20,14 @@ themes/<id>/{theme.json, dsw.json, image}
 
 一条命令串联：build → verify-skeleton（注释平衡/var 陷阱/透明守卫/右栏材质规则 R1）→ verify-inline（body 背景锚点/html 兜底成对）→ verify-bundle（require 白名单/ModuleLoader 契约）→ verify-routes（ROUTE-INDEX 再生 diff 零）→ verify-structure（模块纪律）→ verify-package（npm-pack 白名单/exports/分发物）→ verify-color（颜色解析与调色板推导的表驱动验证，[V8]）→ smoke-test。
 
+### semver-lite.mjs（verify-package J7 依赖）
+
+最小 SemVer 范围求值器，只复刻 DSH 判定 `engines.dsh` 时的语义（`semver.satisfies(v, range, { includePrerelease: true })`，
+逐条对照 DSH 内置 semver 7.8.6 的 `replaceTilde` / `replaceCaret` / `replaceXRange` / `hyphenReplace`）。仓库没有
+semver 依赖，也不该为守卫引入。`verify-package` 的 J7 先用它对一张由 DSH 内置 semver 生成的标准答案表自检，再对
+`engines.dsh` 跑策略表（只限下界：接受之后的正式版与预发布版，拒绝更早版本），最后核对 `$DSH_INSTALL_DIR` 里
+正在运行的 DSH 版本（桌面版 CLI 包在 `app.asar` 内，普通 node 读不到时用 `$DSH_NODE_EXECUTABLE` 兜底）。
+
 ## verify-visual.mjs（需本机 GUI）
 
 `node scripts/verify-visual.mjs <port> <secret>` — 自截图管线重拍 6 基线组合（3 主题 × 2 壳），像素 diff 超阈值即 fail。secret 从 `~/.dsh/.credentials.yaml` 的 `client-connection/browser-session` 记录取。

@@ -1,7 +1,7 @@
 # 故障排查（dsh-dream-skin-gallery）
 
 > 每条按「症状 → 原因 → 处理」组织；条目末尾的「维护者判据」是定位证据与命令，普通读者可以跳过。
-> 事实核对日 2026-12-18（§9 为 2026-12-21）。§1–§8 的修复随 0.4.1 发布（2026-12-19），§9 的修复随 0.4.2 发布（2026-12-21）；「受影响」指修复版本之前的已发布版本。
+> 事实核对日 2026-12-18（§9 为 2026-12-21，§10 为 2026-12-28）。§1–§8 的修复随 0.4.1 发布（2026-12-19），§9 的修复随 0.4.2 发布（2026-12-21），§10 的修复随 0.5.1 发布；「受影响」指修复版本之前的已发布版本。
 > 标「未验证」的是按代码或宿主源码推出、尚未真机复现的结论。
 
 | 你遇到的现象 | 对应条目 |
@@ -13,6 +13,7 @@
 | 皮肤面板里加载远端皮肤后不能向下滚动；卡片只剩半截、滑杆够不着；工具栏控件不齐 | §8 |
 | 皮肤市场提示「市场暂不可用」 | §8 |
 | 亮色外观下会话页顶部的页签（对话 / 上下文 / 编队）不清晰 | §9 |
+| DSH 升级后，插件里本插件显示「不兼容」或被停用，皮肤整体不生效 | §10 |
 | 配置文件里残留旧的 `dsh-dream-skin` 行；选好的皮肤自己变成了「关闭」 | §4 |
 | `dsh plugin add` 装不到刚发布的版本 | §5 |
 
@@ -271,6 +272,55 @@
   + `header-legibility.py`，多皮肤 × 指定外观。
 - 规则在 `src/client/skeleton.css` 的 R4 段；锚点是宿主插槽名，若宿主改了 `conversation.header` 插槽，
   规则会整体失效（守卫 R4 只查规则在位，查不出锚点失效，要以实测为准）。
+
+## 10. DSH 升级后，插件显示「不兼容」或被停用
+
+**症状**
+- 插件市场 / 插件管理里本插件一行显示「不兼容」（错误码 `incompatible-version`），皮肤整体不生效，像没装一样。
+  皮肤目录和设置都没动过；换皮肤、重装插件都不管用。
+- 启动 DSH 时的日志里有这样一行（版本号随实际变化）：
+  `dsh: skipping profile bundle "dsh-dream-skin-gallery": Error: Plugin dsh-dream-skin-gallery@0.5.0 is incompatible with dsh 0.4.0-rc.1: requirements {"engines.dsh":"^0.3.0-rc.2"}.`
+  被停用的单行插件则是 `dsh: disabling profile plugin <id>: <reason>`。插件面板里「已启用」只记录你的选择，不代表兼容判定。
+
+**原因**
+- 插件在 `package.json` 的 `engines.dsh` 里声明支持的 DSH 版本范围；DSH 在启动和安装时按**正在运行的版本**核对，
+  不满足就拒绝加载。0.4.0–0.5.0 写的是 `^0.3.0-rc.2`，含义是「`>=0.3.0-rc.2` 且 `<0.4.0`」——DSH 升到 0.4.0 之后
+  就被排除在外。这是声明过期，不是宿主改了插件依赖的接口（2026-12-28 对 0.4.0-rc.1 逐项核对，
+  见 [INTERFACES.md](INTERFACES.md) 的复核记录）。
+- 一个容易踩的细节：DSH 判定范围用的是 `semver.satisfies(version, range, { includePrerelease: true })`
+  （`@deepseek-ai/dsh-app-boot`），和 npm 命令行的默认规则不同。默认规则下，带预发布后缀的范围只接受同一版本号的
+  预发布版；`includePrerelease` 下预发布版按普通版本参与比较，只限下界的 `>=X` 会接受之后的所有版本。
+  别拿 `npx semver` 的默认结果下结论。
+
+**处理**
+- 升级到 0.5.1：范围改为 `>=0.3.0-rc.2`（只限下界），以后 DSH 升级不需要重新发插件。
+- **不要用「版本豁免」绕过**：豁免是风险接受而不是修复，而且每次宿主升级都要重做一遍。自己维护的插件应改范围
+  （宿主自带文档 `dsh-doc/references/dsh-version.md` 同此说法）。
+
+**升级 DSH 之后怎么做自检**
+1. 在 DSH 会话里（或任何设了 `DSH_INSTALL_DIR` 的终端）跑 `npm run verify`：`verify-package` 的 J7 会读本机正在
+   运行的 DSH 版本，核对它在 `engines.dsh` 范围内。桌面版的 CLI 包在 `app.asar` 归档里，普通 node 读不到，
+   J7 会用 DSH 会话注入的 `DSH_NODE_EXECUTABLE` 兜底。
+2. 读升级指南 `$DSH_INSTALL_DIR/docs/upgrade-guide/README.md`：从插件上次核对的版本那一节往后，逐条对
+   [INTERFACES.md](INTERFACES.md) 的清单。
+3. 真机验证：把包装进隔离 profile 启动，确认启动日志没有 `skipping profile bundle`，再跑
+   `~/.dsh/dsh-dream-skin-e2e/` 回归。
+
+**已知风险**
+- 只限下界意味着：以后宿主若真的破坏了插件依赖的面，插件不会被干净拒绝，而是可能「装上了但表现不对」（某块
+  样式失效、面板空白等）。这类问题只能靠上面的自检和回归发现，表现按 [INTERFACES.md](INTERFACES.md)
+  「失效时的表现」一列排查。
+
+**维护者判据**
+- 判定实现在 `@deepseek-ai/dsh-app-boot/lib/index.js`（0.4.0-rc.1 只读核对）：
+  `function satisfies(runtimeVersion, range) { return range.trim() !== "" && semver.satisfies(runtimeVersion, range, { includePrerelease: true }); }`
+  空、非法或 `workspace:` 范围拒绝所有版本；有 `engines.dsh` 时它独自决定，不再看 DSH 的 peerDependencies 范围。
+- `scripts/verify-package.mjs` J7 三层：① 自带的迷你求值器 `scripts/semver-lite.mjs` 先对标准答案表（DSH 内置
+  semver 7.8.6 生成）；② `engines.dsh` 对策略表（必须接受下界、0.4.0-rc.1 及之后的正式版与预发布版，必须拒绝
+  更早版本）；③ 本机宿主核对。
+- 2026-12-28 实测：0.5.1 开发包在隔离 profile（宿主 0.4.0-rc.1）启动无 skipping，宿主路由 200，多皮肤头部可读性
+  全部达标；页签面板 14/16、右栏矩阵 20/22——4 项失败均为 0.5.0 的有意变更（删掉滑杆、暗壳右栏改官方实底）而
+  回归脚本的预期未更新，与本修复无关。
 
 ## 维护者：通用排查入口
 
